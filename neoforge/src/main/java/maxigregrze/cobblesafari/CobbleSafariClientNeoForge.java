@@ -75,6 +75,7 @@ import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
@@ -411,6 +412,7 @@ public class CobbleSafariClientNeoForge {
             BlockEntityRenderers.register(ModBlockEntities.ULTRA_ENTRANCE_PORTAL,
                     maxigregrze.cobblesafari.client.renderer.UltraEntrancePortalBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.DUNGEON_PORTAL, DungeonPortalBlockEntityRenderer::new);
+            maxigregrze.cobblesafari.client.renderer.CobbleSafariPortalAppearances.register();
             BlockEntityRenderers.register(ModBlockEntities.VOID_BLOCK, VoidBlockRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.GIRATINA_CORE, GiratinaCoreBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.ULTRAWARPDIVE,
@@ -418,6 +420,8 @@ public class CobbleSafariClientNeoForge {
             BlockEntityRenderers.register(ModBlockEntities.DISTORTION_PORTAL, DistortionPortalBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.LOST_ITEM, LostItemBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.LIGHTNINGSPOT, LightningSpotBlockEntityRenderer::new);
+            BlockEntityRenderers.register(ModBlockEntities.SHARDCLUSTER,
+                    maxigregrze.cobblesafari.client.renderer.ShardClusterBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.AUSPICIOUS_POKEBALL, AuspiciousPokeballBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.AUSPICIOUS_POKEBALL_GOLD, AuspiciousPokeballBlockEntityRenderer::new);
             BlockEntityRenderers.register(ModBlockEntities.UNION_ROOM_DECOR, maxigregrze.cobblesafari.client.renderer.UnionRoomDecorBlockEntityRenderer::new);
@@ -461,6 +465,7 @@ public class CobbleSafariClientNeoForge {
         NeoForge.EVENT_BUS.addListener(CobbleSafariClientNeoForge::onItemTooltip);
         NeoForge.EVENT_BUS.addListener(CobbleSafariClientNeoForge::onClientTick);
         NeoForge.EVENT_BUS.addListener(CobbleSafariClientNeoForge::onRenderBlockHighlight);
+        NeoForge.EVENT_BUS.addListener(CobbleSafariClientNeoForge::onClientLoggingOut);
 
         if (net.neoforged.fml.ModList.get().isLoaded("accessories")) {
             maxigregrze.cobblesafari.compat.accessories.AccessoriesClientCompat.init();
@@ -615,7 +620,6 @@ public class CobbleSafariClientNeoForge {
         maxigregrze.cobblesafari.client.screen.rotomphone.RotomPhonePcSession.tickCleanup(mc);
         maxigregrze.cobblesafari.client.rotomphone.RotoGlideClient.tick(mc);
         maxigregrze.cobblesafari.client.teleporter.TeleportPadClient.tick(mc);
-        maxigregrze.cobblesafari.client.obstacle.ShardClusterClient.tick(mc);
         maxigregrze.cobblesafari.client.rotomphone.RotomPhoneKeybind.clientTick(mc);
         maxigregrze.cobblesafari.client.objectives.ObjectivesKeybind.clientTick(mc);
         maxigregrze.cobblesafari.client.objectives.ObjectivesHudController.clientTick(mc);
@@ -627,6 +631,11 @@ public class CobbleSafariClientNeoForge {
             TimerHudOverlay.renderText(event.getGuiGraphics(), event.getPartialTick());
             maxigregrze.cobblesafari.client.hud.ObjectivesHudOverlay.render(event.getGuiGraphics(), event.getPartialTick());
         }
+    }
+
+    /** The timer HUD must not outlive its connection (plan 204, T1). */
+    public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        TimerHudOverlay.reset();
     }
 
     public static void handleObjectivesHudSync(
@@ -677,7 +686,7 @@ public class CobbleSafariClientNeoForge {
     public static void handleRotomPhoneActivation(
             maxigregrze.cobblesafari.network.RotomPhoneActivationPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            maxigregrze.cobblesafari.client.effect.ClientRotomPhoneFx.accept(payload.device());
+            maxigregrze.cobblesafari.client.effect.ClientRotomPhoneFx.accept(payload.device(), payload.kind());
         });
     }
 

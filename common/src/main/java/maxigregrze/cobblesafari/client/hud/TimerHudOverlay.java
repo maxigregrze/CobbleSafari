@@ -54,6 +54,15 @@ public class TimerHudOverlay {
         updateDisplay(dimensionId, ticks, active, false);
     }
 
+    /** Forgets everything the last server sent: the HUD must not outlive its connection (plan 204, T1). */
+    public static void reset() {
+        visible = false;
+        currentTime = "";
+        remainingTicks = 0;
+        bypassed = false;
+        activeDimensionId = "";
+    }
+
     /** @deprecated use {@link #updateDisplay(String, int, boolean)} with an explicit dimension id. */
     @Deprecated
     public static void updateDisplay(int ticks, boolean active) {
@@ -85,7 +94,7 @@ public class TimerHudOverlay {
             return;
         }
 
-        if (!maxigregrze.cobblesafari.config.HudConfig.isDisplayTimerBackground()) {
+        if (!maxigregrze.cobblesafari.config.ClientSettings.isDisplayTimerBackground()) {
             return;
         }
 

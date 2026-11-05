@@ -91,6 +91,7 @@ public final class RampLaunchManager {
             // The client owns player movement; without this packet the impulse is discarded.
             serverPlayer.connection.send(
                     new ClientboundSetEntityMotionPacket(serverPlayer.getId(), serverPlayer.getDeltaMovement()));
+            maxigregrze.cobblesafari.objectives.ObjectivesManager.onRampJump(serverPlayer);
         } else {
             living.hurtMarked = true;
         }

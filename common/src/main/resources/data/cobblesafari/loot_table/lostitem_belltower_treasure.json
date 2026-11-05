@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "weight": 2,
+          "value": "cobblesafari:lostitem_treasure"
+        },
+        {
+          "type": "minecraft:item",
+          "weight": 1,
+          "name": "cobblesafari:hooh_ashes"
+        }
+      ]
+    }
+  ]
+}

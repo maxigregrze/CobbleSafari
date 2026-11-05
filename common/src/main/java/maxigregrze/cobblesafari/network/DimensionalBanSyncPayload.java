@@ -43,6 +43,7 @@ public record DimensionalBanSyncPayload(
             buf.writeBoolean(r.forbidMounting);
             buf.writeBoolean(r.allowRotomSafety);
             buf.writeBoolean(r.forbidElytra);
+            buf.writeBoolean(r.forbidParkourItems);
         }
     }
 
@@ -72,6 +73,7 @@ public record DimensionalBanSyncPayload(
             r.forbidMounting = buf.readBoolean();
             r.allowRotomSafety = buf.readBoolean();
             r.forbidElytra = buf.readBoolean();
+            r.forbidParkourItems = buf.readBoolean();
             dimensions.put(dimId, r);
         }
 

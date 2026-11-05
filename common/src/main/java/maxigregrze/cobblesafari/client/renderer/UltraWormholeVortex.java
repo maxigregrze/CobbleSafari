@@ -33,27 +33,13 @@ public final class UltraWormholeVortex {
     public static final float BLOCK_LAYER_SPACING = 1.0f / 16.0f;
 
     /**
-     * Layer to texture, front (z = 0) to back (z = 14). The authored ramp runs from the sparse,
-     * near-white speck at the front to the dense grey ring crossed by white spokes at the back;
-     * layers 8 and 9 share {@code _5}, exactly as the source model did.
+     * The wormhole's own layers, front (z = 0) to back (z = 14). The authored ramp runs from the
+     * sparse, near-white speck at the front to the dense grey ring crossed by white spokes at the
+     * back; layers 8 and 9 share {@code _5}, exactly as the source model did. Other sets (action
+     * plan 203, the dungeon portal vortex) use the same layout with their own images.
      */
-    private static final ResourceLocation[] LAYER_TEXTURE = {
-            layer(13), layer(12), layer(11), layer(10), layer(9),
-            layer(8), layer(7), layer(6), layer(5), layer(5),
-            layer(4), layer(3), layer(2), layer(1), layer(0)
-    };
-
-    /** The fourteen layer images, by number: frame {@code i} of the strip is {@code layer(i)}. */
-    private static final ResourceLocation[] STRIP_FRAMES = new ResourceLocation[14];
-
-    static {
-        for (int i = 0; i < STRIP_FRAMES.length; i++) {
-            STRIP_FRAMES[i] = layer(i);
-        }
-    }
-
-    /** Layer to strip frame, front to back: the same ramp as {@link #LAYER_TEXTURE}. */
-    private static final int[] LAYER_FRAME = {13, 12, 11, 10, 9, 8, 7, 6, 5, 5, 4, 3, 2, 1, 0};
+    public static final VortexLayerSet WORMHOLE =
+            VortexLayerSet.wormholeLayout("ultra_wormhole", CobbleSafari.MOD_ID, "ultra_wormhole_");
 
     /** Authored extent: 3 x 3 blocks, i.e. -16..32 in model units, centred on (0.5, 0.5). */
     private static final float MIN = -1.0f;
@@ -68,11 +54,6 @@ public final class UltraWormholeVortex {
 
     private UltraWormholeVortex() {}
 
-    private static ResourceLocation layer(int index) {
-        return ResourceLocation.fromNamespaceAndPath(
-                CobbleSafari.MOD_ID, "textures/block/ultra_wormhole_" + index + ".png");
-    }
-
     /**
      * Draws the stack on the given pose, whose origin is the model origin: the layers span -1..2 on
      * x and y, and layer {@code i} sits at {@code z = i * layerSpacing}.
@@ -84,27 +65,36 @@ public final class UltraWormholeVortex {
      */
     public static void render(PoseStack.Pose pose, MultiBufferSource buffers, int tint, float alpha,
                               float layerSpacing, int packedLight, boolean normalTowardFront) {
-        int count = LAYER_TEXTURE.length;
+        render(pose, buffers, WORMHOLE, tint, alpha, layerSpacing, packedLight, normalTowardFront);
+    }
+
+    /** As above, for any layer set laid out like the wormhole's (action plan 203, section 5.2). */
+    @SuppressWarnings("java:S107")
+    public static void render(PoseStack.Pose pose, MultiBufferSource buffers, VortexLayerSet layers, int tint,
+                              float alpha, float layerSpacing, int packedLight, boolean normalTowardFront) {
+        int[] layerFrame = layers.layerFrame();
+        ResourceLocation[] frames = layers.frames();
+        int count = layerFrame.length;
         boolean ascending = farToNear(pose, (count - 1) * layerSpacing);
         float normalZ = normalTowardFront ? -1.0f : 1.0f;
         // One texture, one render type, sorted by distance on upload (action plan 200, section 8).
         // The per-layer path below only remains as the fallback if the strip cannot be built.
-        ResourceLocation strip = UltraWormholeTintCache.stack(STRIP_FRAMES, tint);
+        ResourceLocation strip = UltraWormholeTintCache.stack(layers, tint);
         if (strip != null) {
             VertexConsumer consumer = buffers.getBuffer(DEPTH_SORTED
                     ? RenderType.entityTranslucent(strip)
                     : RenderType.entityTranslucentEmissive(strip));
-            float frameV = 1.0f / STRIP_FRAMES.length;
+            float frameV = 1.0f / frames.length;
             for (int i = 0; i < count; i++) {
                 int layer = ascending ? i : count - 1 - i;
-                float v0 = LAYER_FRAME[layer] * frameV;
+                float v0 = layerFrame[layer] * frameV;
                 emitLayer(consumer, pose, layer * layerSpacing, alpha, packedLight, normalZ, v0, v0 + frameV);
             }
             return;
         }
         for (int i = 0; i < count; i++) {
             int layer = ascending ? i : count - 1 - i;
-            ResourceLocation texture = UltraWormholeTintCache.tinted(LAYER_TEXTURE[layer], tint);
+            ResourceLocation texture = UltraWormholeTintCache.tinted(frames[layerFrame[layer]], tint);
             VertexConsumer consumer = buffers.getBuffer(DEPTH_SORTED
                     ? RenderType.entityTranslucent(texture)
                     : RenderType.entityTranslucentEmissive(texture));

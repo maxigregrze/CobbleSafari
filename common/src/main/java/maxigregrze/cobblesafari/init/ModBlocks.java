@@ -136,6 +136,8 @@ import maxigregrze.cobblesafari.block.ultraspace.UltraspaceSandBlock;
 import maxigregrze.cobblesafari.block.ultraspace.UltraspaceSandPathBlock;
 import maxigregrze.cobblesafari.block.ultraspace.UltraWarpDiveBlock;
 import maxigregrze.cobblesafari.block.base.VerticalConnectedModelBlock;
+import maxigregrze.cobblesafari.block.base.CheckersPatterned;
+import maxigregrze.cobblesafari.block.base.CheckersPatternedBlock;
 import maxigregrze.cobblesafari.block.base.DaylightLit;
 import maxigregrze.cobblesafari.block.base.LitCubeBlock;
 import maxigregrze.cobblesafari.block.base.LitSlabBlock;
@@ -1979,6 +1981,7 @@ public class ModBlocks {
     private static final TagKey<Block> KALOS_BRICK_WINDOW_CONNECTS = blockTag("kalos_brick_window_connects");
     private static final TagKey<Block> KALOS_BRICK2_WINDOW_CONNECTS = blockTag("kalos_brick2_window_connects");
     private static final TagKey<Block> KALOS_PLAIN_WINDOW_CONNECTS = blockTag("kalos_plain_window_connects");
+    private static final TagKey<Block> MEGAPOLIS_BEAM_CONNECTS = blockTag("megapolis_beam_connects");
 
     // Hyperspace tree (grown from a sapling, never generated naturally). Both saplings share it.
     public static final ResourceKey<ConfiguredFeature<?, ?>> HYPERSPACE_TREE =
@@ -2806,9 +2809,19 @@ public class ModBlocks {
             new MegapolisBarricadeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(25.0f, 1200.0f).sound(SoundType.METAL)
                     .requiresCorrectToolForDrops().noOcclusion()));
+    public static final Block MEGAPOLIS_WALL_LARGE = registerBlock("megapolis_wall_large",
+            new CheckersPatternedBlock(usMegapolisMetal(), CheckersPatterned.Mode.XYZ_EVEN));
     public static final Block MEGAPOLIS_WALL = registerBlock("megapolis_wall", new Block(usMegapolisMetal()));
     public static final Block MEGAPOLIS_ORNED_WALL = registerBlock("megapolis_orned_wall", new Block(usMegapolisMetal()));
+    public static final Block MEGAPOLIS_BEAM = registerBlock("megapolis_beam",
+            new VerticalConnectedModelBlock(usMegapolisMetal(), ConnectedModelBlock.Settings.builder()
+                    .connectTag(MEGAPOLIS_BEAM_CONNECTS)
+                    .skipRenderingAxis(Direction.Axis.Y)
+                    .build()));
     public static final Block MEGAPOLIS_BLOCK = registerBlock("megapolis_block", new Block(usMegapolisMetal()));
+    // "Megapolis Light": a plain always-lit block; the megapolis_light id is the redstone Light Spot.
+    public static final Block MEGAPOLIS_LAMP = registerBlock("megapolis_lamp",
+            new Block(usMegapolisMetal().lightLevel(state -> 15)));
     // The Strange Sand path and pattern without the hoe cascade.
     public static final Block MEGAPOLIS_ROAD = registerBlock("megapolis_road",
             new LoweredPathBlock(usMegapolisMetal().noOcclusion()));

@@ -83,13 +83,13 @@ public final class WarpRideCommand {
         for (WarpRideSession session : WarpRideManager.allSessions()) {
             ServerPlayer owner = server.getPlayerList().getPlayer(session.getOwnerId());
             String name = owner == null ? session.getOwnerId().toString() : owner.getName().getString();
-            String line = String.format("  %s — %s — %.0f ly — %.0f%% energy — %.1f ly/s%s",
+            String line = String.format("  %s - %s - %.0f ly - %.0f%% energy - %.1f ly/s%s",
                     name,
                     session.getPhase().name(),
                     session.getOdometer(),
                     session.getEnergy(),
                     session.getSpeed(),
-                    session.isDrifting() ? " — DRIFTING" : "");
+                    session.isDrifting() ? " - DRIFTING" : "");
             context.getSource().sendSuccess(() -> Component.literal(line), false);
         }
         return count;

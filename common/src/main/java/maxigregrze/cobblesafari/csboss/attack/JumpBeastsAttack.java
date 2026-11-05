@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * {@code jump_2} — Bêtes légendaires (plan 199 § 13.2, SPREAD). Raikou, Entei et Suicune (ou
+ * {@code jump_2} - Bêtes légendaires (plan 199 § 13.2, SPREAD). Raikou, Entei et Suicune (ou
  * Voltali / Pyroli / Aquali s'ils ne sont pas disponibles) partent du boss à 120° en courant
  * (pose de marche imposée) en ligne droite jusqu'au bord du carré d'arène ; là ils fuient
  * ({@link CsBossVanish}), réapparaissent au centre et repartent dans la direction opposée (180°),

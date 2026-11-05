@@ -141,7 +141,7 @@ public final class WarpRideHud {
         double latest = seconds(now, pickups.peekLast());
         if (latest < PICKUP_FLASH_SECONDS) {
             int flashA = (int) Math.round(PICKUP_FLASH_PEAK_ALPHA * (1.0 - latest / PICKUP_FLASH_SECONDS) * 255.0);
-            if (flashA > 0) {
+            if (flashA > 0 && maxigregrze.cobblesafari.config.ClientSettings.isWarpRideFlashes()) {
                 WarpRideRenderer.fillViewport(graphics, (flashA << 24) | PICKUP_FLASH_COLOR);
             }
         }
@@ -242,7 +242,7 @@ public final class WarpRideHud {
         double fade = Math.max(0.0, 1.0 - t);   // linear single pulse
 
         int flashA = (int) Math.round(FLASH_PEAK_ALPHA * fade * 255.0);
-        if (flashA > 0) {
+        if (flashA > 0 && maxigregrze.cobblesafari.config.ClientSettings.isWarpRideFlashes()) {
             WarpRideRenderer.fillViewport(graphics, (flashA << 24) | FLASH_COLOR);
         }
         float buzzA = (float) (BUZZ_PEAK_ALPHA * fade);

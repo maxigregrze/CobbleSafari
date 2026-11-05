@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * {@code jump_3} — Feu Sacré (plan 199 § 13.3, AREA). Deux spirales d'Archimède de colonnes de feu
+ * {@code jump_3} - Feu Sacré (plan 199 § 13.3, AREA). Deux spirales d'Archimède de colonnes de feu
  * rouge et bleu partent du boss (la seconde tourne en sens inverse), avec 5 blocs entre deux spires.
  * Chaque colonne : alerte 1 s, éruption 0,5 s (5 + brûlure, une fois par joueur).
  */

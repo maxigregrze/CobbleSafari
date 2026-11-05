@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code jump_1} — Cloches de la Tour (plan 199 § 13.1, SPREAD). Une cloche par 2 joueurs (1 à 4) tombe autour de
+ * {@code jump_1} - Cloches de la Tour (plan 199 § 13.1, SPREAD). Une cloche par 2 joueurs (1 à 4) tombe autour de
  * l'arène, flottent à 1,5 bloc du sol et sonnent toutes les 3 s (onde dorée, 3 dégâts). Chaque cloche
  * encore debout à 12 s rend 5 % de la durée totale au boss. Cassée par 3 coups ou 1 baume (voir
  * {@link AttackBellEntity}). Hors attaques simultanées, l'attaque s'arrête dès que toutes sont cassées.

@@ -22,6 +22,7 @@ import maxigregrze.cobblesafari.data.DungeonInstanceRecord;
 import maxigregrze.cobblesafari.data.DungeonPositionSavedData;
 import maxigregrze.cobblesafari.data.HyperspaceZoneSavedData;
 import maxigregrze.cobblesafari.dungeon.hyperspace.HyperspaceZone;
+import maxigregrze.cobblesafari.dungeon.sub.SubDungeonManager;
 import maxigregrze.cobblesafari.data.ObjectivesSavedData;
 import maxigregrze.cobblesafari.network.ObjectivesHudSyncPayload;
 import maxigregrze.cobblesafari.platform.Services;
@@ -119,6 +120,11 @@ public final class ObjectivesManager {
                     }
                     onContextEntered(player, newKey);
                 }
+                // Height only counts in the quest's own dimension: a sub-dungeon has its own Y scale.
+                if (newKey != null && player.getServer().getTickCount() % HEIGHT_SAMPLE_TICKS == 0
+                        && newKey.startsWith(player.level().dimension().location().toString())) {
+                    tickHeight(player, newKey);
+                }
             } catch (Exception e) {
                 // A single player/instance with no resolvable task set must never stall the tick.
                 CURRENT_KEY.put(player.getUUID(), MARKER_FAILED);
@@ -130,6 +136,7 @@ public final class ObjectivesManager {
 
     public static void onPlayerDisconnect(UUID uuid) {
         CURRENT_KEY.remove(uuid);
+        HEIGHT_TRACKS.remove(uuid);
     }
 
     public static void onPlayerJoin(ServerPlayer player) {
@@ -148,7 +155,7 @@ public final class ObjectivesManager {
     /**
      * Join-time context recovery (action plan 179, § 4.2): adopt the player's stored assignment for
      * this dimension when <em>exactly one</em> of them still points at a live instance. Two live
-     * candidates mean the player visited two simultaneous instances — picking one would credit
+     * candidates mean the player visited two simultaneous instances - picking one would credit
      * progress to the wrong dungeon, so we give up instead.
      */
     private static String recoverKeyOnJoin(ServerPlayer player) {
@@ -199,6 +206,10 @@ public final class ObjectivesManager {
     /** Resolves the player's current assignment key, or {@code null} (no objectives here). */
     private static String computeCurrentKey(ServerPlayer player) {
         ResourceLocation dim = player.level().dimension().location();
+        String parentKey = subDungeonParentKey(player, dim);
+        if (parentKey != null) {
+            return parentKey;
+        }
         DimensionalObjectivesDefinition def = DimensionalObjectivesRegistry.get(dim);
         if (def == null) {
             return null;
@@ -212,6 +223,45 @@ public final class ObjectivesManager {
             return ObjectiveAssignment.keyOf(dim.toString(), record.instanceId());
         }
         return stickyKey(player, dim, data);
+    }
+
+    /**
+     * A sub-dungeon has no objectives of its own: while the player is inside one, the quests of the
+     * dungeon it hangs off stay active and visible (action plan 205, follow-up). Resolves the sub
+     * instance at the player's position, then returns the key of its parent instance, or
+     * {@code null} when this is not a sub-dungeon or the parent has no objectives / is gone.
+     */
+    private static String subDungeonParentKey(ServerPlayer player, ResourceLocation dim) {
+        if (!SubDungeonManager.isSubDungeonDimension(dim.toString())) {
+            return null;
+        }
+        DungeonPositionSavedData data = DungeonPositionSavedData.get(player.getServer());
+        DungeonInstanceRecord sub = data.findInstanceByPosition(dim.toString(), player.blockPosition());
+        UUID parentId = sub != null ? sub.parentInstanceId() : null;
+        if (parentId == null) {
+            // Position not resolvable (e.g. mid-teleport): keep the parent key the player already had.
+            String last = CURRENT_KEY.get(player.getUUID());
+            int sep = last == null ? -1 : last.indexOf(ObjectiveAssignment.INSTANCE_SEP);
+            if (sep < 0) {
+                return null;
+            }
+            try {
+                parentId = UUID.fromString(last.substring(sep + 1));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        DungeonInstanceRecord parent = data.getInstance(parentId);
+        if (parent == null || parent.pendingDeletion()) {
+            return null;
+        }
+        ResourceLocation parentDim = ResourceLocation.tryParse(parent.dimensionId());
+        DimensionalObjectivesDefinition parentDef = parentDim == null ? null
+                : DimensionalObjectivesRegistry.get(parentDim);
+        if (parentDef == null || !parentDef.isInstanciated()) {
+            return null;
+        }
+        return ObjectiveAssignment.keyOf(parent.dimensionId(), parentId);
     }
 
     /**
@@ -365,7 +415,7 @@ public final class ObjectivesManager {
         return entry.allowedTypes().get(rng.nextInt(entry.allowedTypes().size()));
     }
 
-    /** "Hyperspace Lumiose ★★★ — Fire / Water", once per freshly rolled assignment (plan 196, § 3.7). */
+    /** "Hyperspace Lumiose ★★★ - Fire / Water", once per freshly rolled assignment (plan 196, § 3.7). */
     private static void announceHyperspaceZone(ServerPlayer player, ObjectiveAssignment assignment) {
         if (assignment.instanceId() == null) {
             return;
@@ -415,7 +465,7 @@ public final class ObjectivesManager {
         }
     }
 
-    /** Forces a full daily reset of the (non-instanced) dimensional objectives — admin command. */
+    /** Forces a full daily reset of the (non-instanced) dimensional objectives - admin command. */
     public static void forceDailyReset(MinecraftServer server) {
         try {
             runDailyReset(server);
@@ -637,6 +687,62 @@ public final class ObjectivesManager {
         simpleEvent(player, task, blocks, false);
     }
 
+    /** One bonus object hit during an Ultra Warp Ride (action plan 205, § 5.2). */
+    public static void onWarpBoost(ServerPlayer player) {
+        simpleEvent(player, TaskType.TASK_WARP_BOOST, 1, false);
+    }
+
+    /** One obstacle hit during an Ultra Warp Ride. */
+    public static void onWarpObstacle(ServerPlayer player) {
+        simpleEvent(player, TaskType.TASK_WARP_OBSTACLE, 1, false);
+    }
+
+    /** {@code steps} further thousands of light-years crossed by the ride's odometer. */
+    public static void onWarpLightyears(ServerPlayer player, int steps) {
+        if (steps > 0) {
+            simpleEvent(player, TaskType.TASK_WARP_LIGHTYEARS, steps, false);
+        }
+    }
+
+    /** A player launched by a Bell Tower jump ramp. */
+    public static void onRampJump(ServerPlayer player) {
+        simpleEvent(player, TaskType.TASK_RAMP_JUMP, 1, false);
+    }
+
+    // --- Height gained (Bell Tower) -----------------------------------------
+
+    /** Height is sampled this often; a climb is slow enough that one sample a second loses nothing. */
+    private static final int HEIGHT_SAMPLE_TICKS = 20;
+
+    /** One unit of {@link TaskType#TASK_HEIGHT_GAIN} progress is this many blocks of climb. */
+    private static final int HEIGHT_UNIT_BLOCKS = 10;
+
+    /** {@code credited} is in units, not blocks. */
+    private record HeightTrack(String key, int baseY, int credited) {}
+
+    private static final Map<UUID, HeightTrack> HEIGHT_TRACKS = new ConcurrentHashMap<>();
+
+    /**
+     * Credits {@link TaskType#TASK_HEIGHT_GAIN} with the height gained above the Y the player entered
+     * the current run at. Only the best height counts: falling back neither costs progress nor earns
+     * it twice, since a sample credits {@code max(y - baseY, 0)} minus what was already credited.
+     */
+    private static void tickHeight(ServerPlayer player, String key) {
+        int y = player.blockPosition().getY();
+        HeightTrack track = HEIGHT_TRACKS.get(player.getUUID());
+        if (track == null || !track.key().equals(key)) {
+            HEIGHT_TRACKS.put(player.getUUID(), new HeightTrack(key, y, 0));
+            return;
+        }
+        // Counted in tens of blocks: the task asks for 3 to 5 units of HEIGHT_UNIT_BLOCKS each.
+        int gain = Math.max(0, y - track.baseY()) / HEIGHT_UNIT_BLOCKS;
+        if (gain <= track.credited()) {
+            return;
+        }
+        HEIGHT_TRACKS.put(player.getUUID(), new HeightTrack(key, track.baseY(), gain));
+        simpleEvent(player, TaskType.TASK_HEIGHT_GAIN, gain - track.credited(), false);
+    }
+
     public static void onBossStart(ServerPlayer player) {
         simpleEvent(player, TaskType.TASK_CSBOSS_BASE, 0, true);
     }
@@ -690,7 +796,7 @@ public final class ObjectivesManager {
         List<ObjectiveTask> justCompleted = new ArrayList<>();
         for (ObjectiveTask task : assignment.tasks()) {
             // Skip already-complete tasks and any task whose id no longer maps to a known type
-            // (e.g. a stale assignment from an older build) — never let a null type reach a switch.
+            // (e.g. a stale assignment from an older build) - never let a null type reach a switch.
             if (task.isComplete() || task.type() == null) {
                 continue;
             }

@@ -13,9 +13,11 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -37,8 +39,11 @@ import java.util.Map;
  * on a wall or a ceiling the collision is the model shape.
  *
  * <p>A floor cluster may also stand on a road-like block ({@link LoweredSupport}, 15 px top): {@link #LOWERED} then swaps in the {@code _lowered} model and moves both shapes down 1 px.</p>
+ *
+ * <p>Never part of the chunk mesh: {@link ShardClusterBlockEntity}'s renderer draws the model, so hiding it
+ * from non-creative players (§ 8.9) follows a game mode switch without re-meshing the world.</p>
  */
-public class ShardClusterBlock extends ObstacleBlock {
+public class ShardClusterBlock extends ObstacleBlock implements EntityBlock {
 
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -104,9 +109,15 @@ public class ShardClusterBlock extends ObstacleBlock {
                 && !isCreative(context);
     }
 
+    /** Drawn by the block entity renderer, which reads the viewer's game mode every frame. */
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return ShardClusterSettings.hiddenOnClient() ? RenderShape.INVISIBLE : super.getRenderShape(state);
+        return state.getValue(CLEARED) ? RenderShape.INVISIBLE : RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ShardClusterBlockEntity(pos, state);
     }
 
     @Override

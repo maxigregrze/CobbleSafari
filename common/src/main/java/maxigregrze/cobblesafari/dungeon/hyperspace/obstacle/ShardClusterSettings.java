@@ -11,8 +11,6 @@ import net.minecraft.world.level.Level;
 public final class ShardClusterSettings {
 
     private static volatile boolean clientEnabled;
-    /** Client only: shard clusters are currently drawn invisible for the local player. */
-    private static volatile boolean hiddenOnClient;
 
     private ShardClusterSettings() {}
 
@@ -29,13 +27,5 @@ public final class ShardClusterSettings {
 
     public static void setClientEnabled(boolean enabled) {
         clientEnabled = enabled;
-    }
-
-    public static boolean hiddenOnClient() {
-        return hiddenOnClient;
-    }
-
-    public static void setHiddenOnClient(boolean hidden) {
-        hiddenOnClient = hidden;
     }
 }

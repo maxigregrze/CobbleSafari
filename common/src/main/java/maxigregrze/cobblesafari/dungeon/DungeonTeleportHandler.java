@@ -248,10 +248,14 @@ public class DungeonTeleportHandler {
                 new Vec3(prep.playerSpawnPos().getX() + 0.5, prep.playerSpawnPos().getY(), prep.playerSpawnPos().getZ() + 0.5),
                 Vec3.ZERO,
                 prep.playerYaw(),
-                player.getXRot(),
+                0.0f, // level gaze: the player arrives looking straight ahead, not at the floor
                 DimensionTransition.DO_NOTHING
         );
 
+        // changeDimension keeps the vehicle (vanilla portals never take a rider): the server would
+        // leave the player seated on a mount left behind, ignore their movement and drop every
+        // click as out of reach while their client walks freely (plan 202, § 2).
+        player.stopRiding();
         try {
             player.changeDimension(transition);
         } catch (NullPointerException e) {
@@ -343,7 +347,7 @@ public class DungeonTeleportHandler {
                 new Vec3(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5),
                 Vec3.ZERO,
                 player.getYRot(),
-                player.getXRot(),
+                0.0f, // level gaze, as on entry
                 DimensionTransition.DO_NOTHING
         );
 
@@ -357,6 +361,8 @@ public class DungeonTeleportHandler {
             TimerManager.disconnectDesynced(player, "dungeon exit portal");
             return;
         }
+        // Same stale-vehicle desync as on entry (plan 202, § 2).
+        player.stopRiding();
         player.changeDimension(transition);
 
         // Nothing is settled before the player is demonstrably out (plan 190, J3). The credit used
@@ -437,7 +443,8 @@ public class DungeonTeleportHandler {
         return new SlotAllocation(slot, pos);
     }
 
-    private static void placeExitPortal(ServerLevel level, BlockPos pos, BlockPos originPos, ResourceKey<Level> originDimension, Direction facing) {
+    private static void placeExitPortal(ServerLevel level, BlockPos pos, BlockPos originPos, ResourceKey<Level> originDimension,
+                                        Direction facing, String ownerDungeonId) {
         BlockState portalState = ModBlocks.DUNGEON_PORTAL.defaultBlockState()
                 .setValue(DungeonPortalBlock.PORTAL_TYPE, DungeonPortalBlock.PortalType.EXIT)
                 .setValue(DungeonPortalBlock.FACING, facing);
@@ -447,6 +454,8 @@ public class DungeonTeleportHandler {
         if (level.getBlockEntity(pos) instanceof DungeonPortalBlockEntity portalEntity) {
             portalEntity.setOriginPos(originPos);
             portalEntity.setOriginDimension(originDimension);
+            // Display only: the exit takes its dungeon's portal appearance (action plan 203, section 3.2).
+            portalEntity.setOwnerDungeonId(ownerDungeonId);
         }
     }
 
@@ -469,15 +478,20 @@ public class DungeonTeleportHandler {
         return anchorPos.offset(0, 2, -1);
     }
 
+    /**
+     * The exit portal faces back toward the structure's anchor, i.e. into the dungeon, where the
+     * arriving player stands. It used to face away from it, which turned the portal's front and the
+     * player's view toward the wall behind the portal.
+     */
     private static Direction getPortalFacing(BlockPos anchorPos, BlockPos portalPos) {
         int dx = portalPos.getX() - anchorPos.getX();
         int dz = portalPos.getZ() - anchorPos.getZ();
 
-        if (dz < 0) return Direction.NORTH;
-        if (dz > 0) return Direction.SOUTH;
-        if (dx > 0) return Direction.EAST;
-        if (dx < 0) return Direction.WEST;
-        return Direction.NORTH;
+        if (dz < 0) return Direction.SOUTH;
+        if (dz > 0) return Direction.NORTH;
+        if (dx > 0) return Direction.WEST;
+        if (dx < 0) return Direction.EAST;
+        return Direction.SOUTH;
     }
 
     private static float getPlayerYawFromFacing(Direction portalFacing) {
@@ -712,12 +726,12 @@ public class DungeonTeleportHandler {
                 state.exitPortalPos = findPortalPosition(state.dungeonLevel, state.structurePos);
                 Direction portalFacing = getPortalFacing(state.structurePos, state.exitPortalPos);
                 placeExitPortal(state.dungeonLevel, state.exitPortalPos, portalEntity.getBlockPos(), 
-                        player.level().dimension(), portalFacing);
+                        player.level().dimension(), portalFacing, state.config.getId());
             } else {
                 state.exitPortalPos = state.structurePos.offset(state.config.getPlayerSpawnOffsetX(), 
                         state.config.getPlayerSpawnOffsetY(), state.config.getPlayerSpawnOffsetZ());
                 placeExitPortal(state.dungeonLevel, state.exitPortalPos, portalEntity.getBlockPos(), 
-                        player.level().dimension(), Direction.NORTH);
+                        player.level().dimension(), Direction.SOUTH, state.config.getId());
             }
 
             CobbleSafari.LOGGER.debug("Exit portal placed at {} for portal {}", state.exitPortalPos, portalEntity.getPortalId());
@@ -775,14 +789,14 @@ public class DungeonTeleportHandler {
                 state.exitPortalPos = findPortalPosition(state.dungeonLevel, state.structurePos);
                 Direction portalFacing = getPortalFacing(state.structurePos, state.exitPortalPos);
                 placeExitPortal(state.dungeonLevel, state.exitPortalPos, portalEntity.getBlockPos(),
-                        player.level().dimension(), portalFacing);
+                        player.level().dimension(), portalFacing, state.config.getId());
             } else {
                 state.exitPortalPos = state.structurePos.offset(
                         state.config.getPlayerSpawnOffsetX(),
                         state.config.getPlayerSpawnOffsetY(),
                         state.config.getPlayerSpawnOffsetZ());
                 placeExitPortal(state.dungeonLevel, state.exitPortalPos, portalEntity.getBlockPos(),
-                        player.level().dimension(), Direction.NORTH);
+                        player.level().dimension(), Direction.SOUTH, state.config.getId());
             }
 
             portalEntity.setDungeonExitPortalPos(state.exitPortalPos);
@@ -853,11 +867,11 @@ public class DungeonTeleportHandler {
         float playerYaw;
         if (state.config.isJigsaw()) {
             Direction portalDir = getPortalFacing(state.structurePos, state.exitPortalPos);
-            playerSpawnPos = state.exitPortalPos.relative(portalDir.getOpposite());
+            playerSpawnPos = state.exitPortalPos.relative(portalDir);
             playerYaw = getPlayerYawFromFacing(portalDir);
         } else {
             playerSpawnPos = state.exitPortalPos.south();
-            playerYaw = 180.0f;
+            playerYaw = 0.0f;
         }
 
         GENERATION_STATES.remove(portalEntity.getPortalId());
@@ -896,11 +910,11 @@ public class DungeonTeleportHandler {
         float playerYaw;
         if (validation.config().isJigsaw()) {
             Direction portalDir = getPortalFacing(structurePos, exitPortalPos);
-            playerSpawnPos = exitPortalPos.relative(portalDir.getOpposite());
+            playerSpawnPos = exitPortalPos.relative(portalDir);
             playerYaw = getPlayerYawFromFacing(portalDir);
         } else {
             playerSpawnPos = exitPortalPos.south();
-            playerYaw = 180.0f;
+            playerYaw = 0.0f;
         }
 
         UUID instanceId = validation.instanceId() != null

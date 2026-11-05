@@ -29,6 +29,7 @@ import maxigregrze.cobblesafari.block.csboss.CsBossMimicBlockEntity;
 import maxigregrze.cobblesafari.block.balm.BalmDispenserBlockEntity;
 import maxigregrze.cobblesafari.block.teleporter.TeleportPadBlockEntity;
 import maxigregrze.cobblesafari.block.hyperspace.HyperspaceTrashcanBlockEntity;
+import maxigregrze.cobblesafari.block.hyperspace.ShardClusterBlockEntity;
 import maxigregrze.cobblesafari.block.misc.LightningSpotBlockEntity;
 import maxigregrze.cobblesafari.block.hyperspace.HyperspaceHangingSignBlockEntity;
 import net.minecraft.core.Registry;
@@ -50,6 +51,7 @@ public class ModBlockEntities {
     public static BlockEntityType<maxigregrze.cobblesafari.block.dungeon.UltraEntrancePortalBlockEntity> ULTRA_ENTRANCE_PORTAL;
     public static BlockEntityType<VoidBlockEntity> VOID_BLOCK;
     public static BlockEntityType<LightningSpotBlockEntity> LIGHTNINGSPOT;
+    public static BlockEntityType<ShardClusterBlockEntity> SHARDCLUSTER;
     public static BlockEntityType<GiratinaCoreBlockEntity> GIRATINA_CORE;
     public static BlockEntityType<maxigregrze.cobblesafari.block.ultraspace.UltraWarpDiveBlockEntity> ULTRAWARPDIVE;
     public static BlockEntityType<DistortionPortalBlockEntity> DISTORTION_PORTAL;
@@ -344,6 +346,14 @@ public class ModBlockEntities {
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
                 ResourceLocation.fromNamespaceAndPath(CobbleSafari.MOD_ID, "lightningspot"),
                 BlockEntityType.Builder.of(LightningSpotBlockEntity::new, ModBlocks.LIGHTNINGSPOT).build(null)
+        );
+
+        // Holds no data and never ticks: it exists only so the cluster can be drawn or not depending
+        // on the viewer's game mode without re-meshing chunks (plan 196, § 8.9).
+        SHARDCLUSTER = Registry.register(
+                BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath(CobbleSafari.MOD_ID, "obstacle_shardcluster"),
+                BlockEntityType.Builder.of(ShardClusterBlockEntity::new, ModBlocks.OBSTACLE_SHARDCLUSTER).build(null)
         );
     }
 }

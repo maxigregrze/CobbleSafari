@@ -1287,6 +1287,7 @@ public class TimerManager {
 
         recoverScopeOnJoin(player);
 
+        boolean synced = false;
         TimerScope scope = currentScope(player);
         if (scope != null) {
             PlayerTimerData data = scope.isSession()
@@ -1300,7 +1301,14 @@ public class TimerManager {
                             .put(scope.key(), data);
                 }
                 syncToClient(player, data);
+                synced = true;
             }
+        }
+        if (!synced) {
+            // A session purged while they were away (plan 182, A3) leaves nothing that would ever
+            // tell the client to hide the timer: say it once, here (plan 204, T2).
+            getConfiguredDimensionId(player)
+                    .ifPresent(dimId -> ModNetworking.sendTimerSync(player, dimId, 0, false));
         }
 
         CobbleSafari.LOGGER.debug("Loaded timer data for player {}", player.getName().getString());

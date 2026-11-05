@@ -35,7 +35,14 @@ public enum TaskType {
     TASK_CATCH_BATTLE("task_catch_battle", true, false, false, false, false),
     TASK_DESTROY_BOULDER("task_destroy_boulder", true, false, false, false, false),
     TASK_DESTROY_BRAMBLES("task_destroy_brambles", true, false, false, false, false),
-    TASK_DESTROY_SLUDGE("task_destroy_sludge", true, false, false, false, false);
+    TASK_DESTROY_SLUDGE("task_destroy_sludge", true, false, false, false, false),
+    // Megalopolis and Bell Tower tasks (action plan 205, § 5.2).
+    TASK_WARP_BOOST("task_warp_boost", true, false, false, false, false),
+    TASK_WARP_OBSTACLE("task_warp_obstacle", true, false, false, false, false),
+    /** The count is the number of 1000 light-year steps the odometer crosses. */
+    TASK_WARP_LIGHTYEARS("task_warp_lightyears", true, false, false, false, false),
+    TASK_HEIGHT_GAIN("task_height_gain", true, false, false, false, false),
+    TASK_RAMP_JUMP("task_ramp_jump", true, false, false, false, false);
 
     private final String id;
     private final boolean usesCount;

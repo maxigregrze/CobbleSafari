@@ -111,6 +111,21 @@ public class BannedItemsManager {
         return !restrictions.forbidElytra;
     }
 
+    /**
+     * Whether ender pearls, chorus fruit, wind charges and boats may be used in this dimension
+     * (action plan 205, § 3.3). Server-side rule; an unknown dimension allows them.
+     */
+    public static boolean isParkourItemAllowed(ResourceKey<Level> dimension) {
+        String dimensionId = dimension.location().toString();
+        DimensionalBanData.DimensionRestrictions restrictions = DimensionalBanConfig.getEffectiveData().dimensions.get(dimensionId);
+
+        if (restrictions == null) {
+            return true;
+        }
+
+        return !restrictions.forbidParkourItems;
+    }
+
     public static boolean hasDimensionRestrictions(ResourceKey<Level> dimension) {
         String dimensionId = dimension.location().toString();
         return DimensionalBanConfig.getEffectiveData().dimensions.containsKey(dimensionId);

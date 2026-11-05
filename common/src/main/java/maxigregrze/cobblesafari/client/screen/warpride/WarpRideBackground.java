@@ -293,7 +293,7 @@ public final class WarpRideBackground {
             return;
         }
         int size = Math.max(1, (int) Math.round(p.size * unitScale * scale));
-        // The streak: length grows with speed and proximity — this turns a starfield into hyperspace.
+        // The streak: length grows with speed and proximity - this turns a starfield into hyperspace.
         int length = Math.max(size, (int) Math.round(size * (1.0 + speedFactor * 14.0 * scale)));
         int argb = packAlpha(STAR_COLOR, alpha);
         graphics.pose().pushPose();

@@ -153,7 +153,7 @@ public final class WarpRideRiderEffects {
             setGlint(FAST_GLINT, FAST_GLINT_STRENGTH);
         }
         float flash = fading(now, flashNanos, FLASH_NANOS);
-        if (flash > 0.0f) {
+        if (flash > 0.0f && maxigregrze.cobblesafari.config.ClientSettings.isWarpRideFlashes()) {
             float t = 1.0f + (FLASH_TINT - 1.0f) * flash;
             setTint(t, t, t);
         }

@@ -94,7 +94,10 @@ public class DungeonPortalBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        // Not meshed with the chunk: the block entity renderer draws the frame, so a dungeon can
+        // replace it (action plan 203, section 3.3). The blockstate model is still what it draws
+        // by default.
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override

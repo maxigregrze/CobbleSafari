@@ -43,6 +43,7 @@
     "client.LevelRendererHyperspaceDepthMixin",
     "client.LevelRendererHyperspaceSkyMixin",
     "client.IrisCurrentDimensionMixin",
+    "client.FiguraArmorCompatMixin",
     "client.GameRendererRotomPhoneActivationMixin",
     "client.RenderBuffersCsBossDecalMixin",
     "client.LevelRendererCsBossDecalMixin"

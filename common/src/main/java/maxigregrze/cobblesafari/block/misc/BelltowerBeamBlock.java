@@ -2,6 +2,7 @@ package maxigregrze.cobblesafari.block.misc;
 
 import com.mojang.serialization.MapCodec;
 import maxigregrze.cobblesafari.block.base.BlockShapeUtils;
+import maxigregrze.cobblesafari.block.base.CheckersPatterned;
 import maxigregrze.cobblesafari.block.base.Grid3x3MultiblockBlock;
 import maxigregrze.cobblesafari.block.base.Waterlogged;
 import net.minecraft.core.BlockPos;
@@ -34,7 +35,7 @@ import java.util.Map;
 /**
  * Belltower beam: a 3x3 horizontal multiblock on a single Y layer, placed by its centre cell
  * ({@link BeamPart#P5}), orientable in the four cardinal directions, drawing one of two model sets
- * according to the parity of its Y.
+ * according to the parity of its Y ({@link CheckersPatterned.Mode#Y_ODD}).
  *
  * <p>{@code PART} is the cell in the structure's own frame and {@code FACING} the structure's
  * orientation, so rotating only ever touches FACING. {@code ALT} is not a player choice: it is a
@@ -44,7 +45,8 @@ import java.util.Map;
 public class BelltowerBeamBlock extends Grid3x3MultiblockBlock implements SimpleWaterloggedBlock {
 
     public static final EnumProperty<BeamPart> PART = EnumProperty.create("part", BeamPart.class);
-    public static final BooleanProperty ALT = BooleanProperty.create("alt");
+    public static final BooleanProperty ALT = CheckersPatterned.ALT;
+    private static final CheckersPatterned.Mode MODE = CheckersPatterned.Mode.Y_ODD;
 
     /**
      * The vanilla horizontal facing property, borrowed rather than re-created: this block extends
@@ -117,7 +119,7 @@ public class BelltowerBeamBlock extends Grid3x3MultiblockBlock implements Simple
         return state
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
                 .setValue(PART, BeamPart.P5)
-                .setValue(ALT, isAlt(context.getClickedPos()))
+                .setValue(ALT, CheckersPatterned.atPlacement(context, MODE))
                 .setValue(Waterlogged.WATERLOGGED, Waterlogged.atPlacement(context));
     }
 
@@ -130,22 +132,12 @@ public class BelltowerBeamBlock extends Grid3x3MultiblockBlock implements Simple
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!oldState.is(this)) {
-            level.scheduleTick(pos, this, 1);
-        }
+        CheckersPatterned.scheduleRefresh(oldState, level, pos, this);
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        boolean alt = isAlt(pos);
-        if (Boolean.TRUE.equals(state.getValue(ALT)) != alt) {
-            level.setBlock(pos, state.setValue(ALT, alt), Block.UPDATE_ALL);
-        }
-    }
-
-    /** Default model set on even Y, {@code _alt} on odd Y. */
-    private static boolean isAlt(BlockPos pos) {
-        return (pos.getY() & 1) != 0;
+        CheckersPatterned.tick(state, level, pos, MODE);
     }
 
     // ------------------------------------------------------------------ multiblock hooks

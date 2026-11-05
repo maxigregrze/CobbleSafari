@@ -309,6 +309,8 @@ public class TeleporterTickHandler {
                 DimensionTransition.DO_NOTHING
         );
 
+        // changeDimension keeps the vehicle; a rider would arrive desynced (plan 202, § 2).
+        player.stopRiding();
         player.changeDimension(transition);
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALLING_DURATION_TICKS, 0, false, true));
 

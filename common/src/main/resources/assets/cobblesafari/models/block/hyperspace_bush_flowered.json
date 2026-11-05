@@ -3,7 +3,7 @@
 	"credit": "Made with Blockbench",
 	"parent": "minecraft:block/block",
 	"textures": {
-		"0": "cobblesafari:block/hyperspace_bush",
+		"0": "cobblesafari:block/hyperspace_bush_transparent",
 		"1": "cobblesafari:block/hyperspace_flowers",
 		"particle": "cobblesafari:block/hyperspace_bush"
 	},

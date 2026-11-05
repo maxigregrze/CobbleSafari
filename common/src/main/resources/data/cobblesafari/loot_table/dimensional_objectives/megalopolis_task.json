@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "weight": 1,
+          "value": "cobblesafari:lostitem_berry"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 1,
+          "value": "cobblesafari:lostitem_candy"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 1,
+          "value": "cobblesafari:lostitem_ball"
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 1,
+          "value": "cobblesafari:lostitem_treasure"
+        }
+      ]
+    }
+  ]
+}

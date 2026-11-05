@@ -212,8 +212,16 @@ public class PortalSpawnerBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /**
+     * Where this spawner's portal stands: above a spawner on the floor, below one hanging from a
+     * ceiling (action plan 205, § 4). The portal itself is the same block either way.
+     */
+    private BlockPos portalPos() {
+        return getBlockState().getValue(PortalSpawnerBlock.HANGING) ? worldPosition.below() : worldPosition.above();
+    }
+
     private boolean trySpawn(ServerLevel level, long spawnTick) {
-        BlockPos target = worldPosition.above();
+        BlockPos target = portalPos();
         if (!level.getBlockState(target).canBeReplaced()) {
             return false;
         }
@@ -253,7 +261,7 @@ public class PortalSpawnerBlockEntity extends BlockEntity {
     @Nullable
     private DungeonPortalBlockEntity trackedPortal(Level level) {
         if (portalId != null
-                && level.getBlockEntity(worldPosition.above()) instanceof DungeonPortalBlockEntity portal
+                && level.getBlockEntity(portalPos()) instanceof DungeonPortalBlockEntity portal
                 && portalId.equals(portal.getPortalId())
                 && portal.getRemainingLifetimeTicks() > 0) {
             return portal;
@@ -274,7 +282,7 @@ public class PortalSpawnerBlockEntity extends BlockEntity {
         if (portalId == null) {
             return;
         }
-        BlockPos above = worldPosition.above();
+        BlockPos above = portalPos();
         if (level.getBlockEntity(above) instanceof DungeonPortalBlockEntity portal
                 && portalId.equals(portal.getPortalId())) {
             PortalSpawnManager.closePortalNaturally(level, above);

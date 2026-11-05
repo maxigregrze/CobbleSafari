@@ -96,6 +96,20 @@ public class FabricPlatformHelper implements IPlatformHelper {
      * and {@code FabricElytraItem}s. Called with {@code tickElytra = false}, which has no side effect.
      */
     @Override
+    public int fluidContainerState(net.minecraft.world.item.ItemStack stack) {
+        try {
+            var storage = net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.ITEM.find(stack,
+                    net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext.withConstant(stack));
+            if (storage == null) {
+                return 0;
+            }
+            return storage.nonEmptyIterator().hasNext() ? 2 : 1;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    @Override
     public boolean canWornElytraFly(LivingEntity entity) {
         return IPlatformHelper.super.canWornElytraFly(entity)
                 || EntityElytraEvents.CUSTOM.invoker().useCustomElytra(entity, false);

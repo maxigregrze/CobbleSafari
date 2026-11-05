@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code base_fire_3} — Overheat (plan 199 § 11.3, AREA ; revu après retours). Le carré d'arène est
+ * {@code base_fire_3} - Overheat (plan 199 § 11.3, AREA ; revu après retours). Le carré d'arène est
  * coupé en trois zones de même surface autour du centre : disque intérieur, anneau du milieu, anneau
  * extérieur + coins. Les phases alternent « intérieur + extérieur » et « milieu seul », si bien qu'il
  * suffit toujours de passer d'une zone à sa voisine. 4 phases de 60 ticks (alerte 30 t puis actif

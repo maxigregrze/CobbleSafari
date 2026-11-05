@@ -59,6 +59,7 @@ public class DimensionalBanData {
         // out a free second storey, which is precisely what the tower is meant to charge for.
         dungeonJumpRestrictions.allowRotomSafety = false;
         dungeonJumpRestrictions.forbidElytra = true;
+        dungeonJumpRestrictions.forbidParkourItems = true;
         dimensions.put("cobblesafari:dungeon_jump", dungeonJumpRestrictions);
 
         
@@ -68,12 +69,14 @@ public class DimensionalBanData {
         dungeonUndergroundRestrictions.allowBlockBreaking = false;
         dungeonUndergroundRestrictions.allowBlockPlacing = false;
         dungeonUndergroundRestrictions.bannedItems.add("minecraft:bone_meal");
+        dungeonUndergroundRestrictions.forbidParkourItems = true;
         dimensions.put("cobblesafari:dungeon_underground", dungeonUndergroundRestrictions);
 
         DimensionRestrictions unionRoomRestrictions = new DimensionRestrictions();
         unionRoomRestrictions.allowBattle = true;
         unionRoomRestrictions.allowBlockBreaking = false;
         unionRoomRestrictions.allowBlockPlacing = false;
+        unionRoomRestrictions.forbidParkourItems = true;
         dimensions.put("cobblesafari:unionroom", unionRoomRestrictions);
 
         DimensionRestrictions dungeonDistortionRestrictions = new DimensionRestrictions();
@@ -83,6 +86,7 @@ public class DimensionalBanData {
         dungeonDistortionRestrictions.bannedItems.add("minecraft:firework_rocket");
         dungeonDistortionRestrictions.forbidMounting = true;
         dungeonDistortionRestrictions.forbidElytra = true;
+        dungeonDistortionRestrictions.forbidParkourItems = true;
         dimensions.put("cobblesafari:dungeon_distortion", dungeonDistortionRestrictions);
 
         // Action plan 183, S20 - "the lawless pocket". A dimension shipped without its own entry
@@ -95,6 +99,7 @@ public class DimensionalBanData {
         dungeonMegalopolisRestrictions.allowBlockPlacing = false;
         dungeonMegalopolisRestrictions.forbidMounting = true;
         dungeonMegalopolisRestrictions.forbidElytra = true;
+        dungeonMegalopolisRestrictions.forbidParkourItems = true;
         dimensions.put("cobblesafari:dungeon_megalopolis", dungeonMegalopolisRestrictions);
 
         dimensions.put("cobblesafari:dungeon_ultraspace", defaultDungeonRestrictions());
@@ -129,6 +134,7 @@ public class DimensionalBanData {
         restrictions.allowBlockPlacing = false;
         restrictions.forbidMounting = true;
         restrictions.forbidElytra = true;
+        restrictions.forbidParkourItems = true;
         return restrictions;
     }
 
@@ -151,6 +157,12 @@ public class DimensionalBanData {
          * (action plan 198, § 15). Permissive by default, like {@code forbidMounting}.
          */
         public boolean forbidElytra = false;
+        /**
+         * Ender pearl, chorus fruit, wind charge and boats: everything that opens a shortcut through
+         * a dungeon (action plan 205, § 3.3). Permissive by default, like {@code forbidElytra}; true
+         * in every dungeon profile, false in the Safari and the dome.
+         */
+        public boolean forbidParkourItems = false;
 
         public DimensionRestrictions() {
             // Required no-arg constructor for GSON deserialization.

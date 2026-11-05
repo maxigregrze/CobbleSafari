@@ -55,7 +55,7 @@ public final class UltraWormholeTintCache {
      * One vertical strip of every layer per tint (action plan 200, section 8), so the whole vortex
      * draws through a single render type. A handful of destinations, so no eviction.
      */
-    private static final Map<Integer, ResourceLocation> STACKS = new java.util.HashMap<>();
+    private static final Map<String, ResourceLocation> STACKS = new java.util.HashMap<>();
 
     private UltraWormholeTintCache() {}
 
@@ -108,19 +108,22 @@ public final class UltraWormholeTintCache {
      *
      * @return the strip, or null when a layer is missing or the build failed
      */
-    public static ResourceLocation stack(ResourceLocation[] frames, int tintRgb) {
-        ResourceLocation cached = STACKS.get(tintRgb);
+    public static ResourceLocation stack(VortexLayerSet layers, int tintRgb) {
+        // Keyed by set AND tint (action plan 203, section 5.3): two untinted sets would otherwise
+        // share one entry and one texture name, the second replacing the first.
+        String key = layers.key() + "/" + String.format("%08x", tintRgb);
+        ResourceLocation cached = STACKS.get(key);
         if (cached != null) {
             return cached;
         }
-        ResourceLocation built = buildStack(frames, tintRgb);
+        ResourceLocation built = buildStack(layers.frames(), key, tintRgb);
         if (built != null) {
-            STACKS.put(tintRgb, built);
+            STACKS.put(key, built);
         }
         return built;
     }
 
-    private static ResourceLocation buildStack(ResourceLocation[] frames, int tintRgb) {
+    private static ResourceLocation buildStack(ResourceLocation[] frames, String key, int tintRgb) {
         Minecraft minecraft = Minecraft.getInstance();
         NativeImage strip = null;
         try {
@@ -144,7 +147,7 @@ public final class UltraWormholeTintCache {
                 applyTint(strip, tintRgb);
             }
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CobbleSafari.MOD_ID,
-                    String.format("warptint/stack/%08x", tintRgb));
+                    "warptint/stack/" + key);
             // Ownership passes to the DynamicTexture, as in build().
             minecraft.getTextureManager().register(id, new DynamicTexture(strip));
             return id;

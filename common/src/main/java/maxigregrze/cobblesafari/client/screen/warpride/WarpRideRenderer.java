@@ -672,8 +672,13 @@ public final class WarpRideRenderer {
                                           double slot, float partialTick, WarpRideRiderEffects effects) {
         int index = (int) Math.floor(slot);
         if (index == WARP_FLASH_SLOT) {
-            fillViewport(graphics, 0xFFFFFFFF);
-            return;
+            if (maxigregrze.cobblesafari.config.ClientSettings.isWarpRideFlashes()) {
+                fillViewport(graphics, 0xFFFFFFFF);
+                return;
+            }
+            // Flashes off (action plan 205): the white slot repeats the frame before it, so the
+            // sequence keeps its length and its sound/synchronisation marks.
+            index = WARP_FLASH_SLOT - 1;
         }
         int wrapFrame = index < WARP_FLASH_SLOT ? index : index - 1;
         PoseStack pose = new PoseStack();

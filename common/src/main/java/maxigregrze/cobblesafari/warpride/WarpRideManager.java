@@ -375,7 +375,13 @@ public final class WarpRideManager {
     }
 
     private static void pushImpacts(ServerPlayer player, WarpRideSession session) {
+        maxigregrze.cobblesafari.objectives.ObjectivesManager.onWarpLightyears(player, session.drainLightyearSteps());
         for (WarpRideSession.ImpactEvent impact : session.drainPendingImpacts()) {
+            if (impact.positive()) {
+                maxigregrze.cobblesafari.objectives.ObjectivesManager.onWarpBoost(player);
+            } else {
+                maxigregrze.cobblesafari.objectives.ObjectivesManager.onWarpObstacle(player);
+            }
             // b = 1 marks a bonus that raised the energy ceiling (the source's "maxup" aura).
             sendEvent(player, session,
                     impact.positive() ? WarpRidePayloads.EVENT_POSITIVE : WarpRidePayloads.EVENT_NEGATIVE,

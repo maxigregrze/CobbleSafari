@@ -9,7 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * {@code base_flying_2} — Air Slash (plan 199 § 12.2, SPREAD). Quatre volées d'un éventail de 5
+ * {@code base_flying_2} - Air Slash (plan 199 § 12.2, SPREAD). Quatre volées d'un éventail de 5
  * lames d'air tournoyantes (15° entre elles), chacune visant un joueur au hasard. 4 au contact.
  */
 public class AirSlashAttack implements CsBossAttack {

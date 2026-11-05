@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * {@code base_fire_2} — Fire Blast (plan 199 § 11.2, SPREAD). Deux vagues de 4 boules de feu en
+ * {@code base_fire_2} - Fire Blast (plan 199 § 11.2, SPREAD). Deux vagues de 4 boules de feu en
  * cloche vers des points répartis autour du boss ; chaque impact pose une étoile « 大 » de tuiles
  * de sol brûlant (alerte puis actif : 5 + brûlure, une fois par joueur et par étoile).
  */

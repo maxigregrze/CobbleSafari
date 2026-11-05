@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Loads {@code data/cobblesafari/ultra_warp_ride/difficulty.json}. Weight rows must sum to 1.0, and
- * every band at or past {@code noBonusDistance} must have {@code bonusChance == 0} — that ratchet is
+ * every band at or past {@code noBonusDistance} must have {@code bonusChance == 0} - that ratchet is
  * the only guarantee a ride terminates. A rejected file falls back to the shipped balance.
  */
 public final class WarpRideDifficultyLoader {

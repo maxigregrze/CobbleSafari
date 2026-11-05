@@ -1,5 +1,7 @@
 package maxigregrze.cobblesafari.block.dungeon;
 
+import maxigregrze.cobblesafari.dungeon.DungeonConfig;
+import maxigregrze.cobblesafari.dungeon.DungeonDimensions;
 import maxigregrze.cobblesafari.dungeon.PortalSpawnConfig;
 import maxigregrze.cobblesafari.dungeon.PortalSpawnManager;
 import maxigregrze.cobblesafari.init.ModBlockEntities;
@@ -10,16 +12,21 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -41,6 +48,9 @@ public class DungeonPortalBlockEntity extends BlockEntity {
     private static final String KEY_PLAYER_ID = "PlayerId";
     private static final String KEY_ENTERED_PLAYERS = "EnteredPlayers";
     private static final String KEY_LIFETIME_TICKS = "LifetimeTicks";
+    private static final String KEY_OWNER_DUNGEON_ID = "OwnerDungeonId";
+    /** Sync-only (action plan 203, section 3.1): never written to the save. */
+    private static final String KEY_APPEARANCE_ID = "AppearanceId";
 
     private BlockPos linkedPortalPos;
     private ResourceKey<Level> linkedDimension;
@@ -62,6 +72,16 @@ public class DungeonPortalBlockEntity extends BlockEntity {
     private boolean randomDestinationMode = true;
     private String fixedDungeonId;
     private final Set<UUID> enteredPlayers = new HashSet<>();
+    /**
+     * The dungeon an exit portal belongs to - display only (action plan 203, section 3.1). Kept
+     * apart from {@link #dungeonDimensionId}, which server code reads without checking the portal
+     * type, so an exit can never be mistaken for an entrance.
+     */
+    private String ownerDungeonId;
+    /** Exits saved before plan 203 carry no owner: resolve it once, on the first server tick. */
+    private boolean ownerResolutionTried;
+    /** The client's copy of {@link #getAppearanceDungeonId()}, received through the update tag. */
+    private String clientAppearanceId;
 
     public DungeonPortalBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DUNGEON_PORTAL, pos, state);
@@ -70,7 +90,10 @@ public class DungeonPortalBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DungeonPortalBlockEntity blockEntity) {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) return;
-        if (state.getValue(DungeonPortalBlock.PORTAL_TYPE) != DungeonPortalBlock.PortalType.ENTRANCE) return;
+        if (state.getValue(DungeonPortalBlock.PORTAL_TYPE) != DungeonPortalBlock.PortalType.ENTRANCE) {
+            blockEntity.resolveLegacyOwner(level);
+            return;
+        }
 
         if (blockEntity.spawnTick < 0) {
             PortalSpawnManager.ActivePortal activePortal = PortalSpawnManager.getActivePortalById(blockEntity.portalId);
@@ -159,9 +182,71 @@ public class DungeonPortalBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /**
+     * Gives an exit placed before action plan 203 the dungeon of its dimension, when exactly one
+     * dungeon lives there (section 3.2). Zero or several matches leave it on the Hoopa ring.
+     */
+    private void resolveLegacyOwner(Level level) {
+        if (ownerResolutionTried || ownerDungeonId != null) {
+            return;
+        }
+        ownerResolutionTried = true;
+        List<DungeonConfig> matches = DungeonDimensions.getAllDungeons().stream()
+                .filter(config -> config.getDimensionKey().equals(level.dimension()))
+                .toList();
+        if (matches.size() == 1) {
+            setOwnerDungeonId(matches.get(0).getId());
+        }
+    }
+
+    /** The dungeon whose look this portal takes: its destination (entrance) or its owner (exit). */
+    public String getAppearanceDungeonId() {
+        if (level != null && level.isClientSide()) {
+            return clientAppearanceId;
+        }
+        return getBlockState().getValue(DungeonPortalBlock.PORTAL_TYPE) == DungeonPortalBlock.PortalType.EXIT
+                ? ownerDungeonId
+                : dungeonDimensionId;
+    }
+
+    public String getOwnerDungeonId() {
+        return ownerDungeonId;
+    }
+
+    public void setOwnerDungeonId(String ownerDungeonId) {
+        this.ownerDungeonId = ownerDungeonId;
+        setChanged();
+        syncToClients();
+    }
+
+    private void syncToClients() {
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        // Only the appearance id reaches the client: no positions, no player UUIDs. Always written,
+        // "" for none, so a renewal that drops the destination clears the client's copy.
+        CompoundTag tag = new CompoundTag();
+        String id = getAppearanceDungeonId();
+        tag.putString(KEY_APPEARANCE_ID, id != null ? id : "");
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+
+        if (ownerDungeonId != null) {
+            tag.putString(KEY_OWNER_DUNGEON_ID, ownerDungeonId);
+        }
 
         if (linkedPortalPos != null) {
             tag.putInt(KEY_LINKED_X, linkedPortalPos.getX());
@@ -238,6 +323,14 @@ public class DungeonPortalBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+
+        if (tag.contains(KEY_APPEARANCE_ID)) {
+            String id = tag.getString(KEY_APPEARANCE_ID);
+            clientAppearanceId = id.isEmpty() ? null : id;
+        }
+        if (tag.contains(KEY_OWNER_DUNGEON_ID)) {
+            ownerDungeonId = tag.getString(KEY_OWNER_DUNGEON_ID);
+        }
 
         if (tag.contains(KEY_LINKED_X)) {
             linkedPortalPos = new BlockPos(
@@ -365,6 +458,7 @@ public class DungeonPortalBlockEntity extends BlockEntity {
     public void setDungeonDimensionId(String dimensionId) {
         this.dungeonDimensionId = dimensionId;
         setChanged();
+        syncToClients();
     }
 
     public UUID getPortalId() {

@@ -27,6 +27,19 @@ public class CsBossPosableState extends PosableState {
     @Nullable
     private Entity entity;
 
+    /** Run / walk clip played while the minion's pose is forced to walk ({@link CsBossMoveClips}). */
+    @Nullable
+    private com.cobblemon.mod.common.client.render.models.blockbench.animation.ActiveAnimation moveClip;
+
+    @Nullable
+    public com.cobblemon.mod.common.client.render.models.blockbench.animation.ActiveAnimation getMoveClip() {
+        return moveClip;
+    }
+
+    public void setMoveClip(@Nullable com.cobblemon.mod.common.client.render.models.blockbench.animation.ActiveAnimation clip) {
+        this.moveClip = clip;
+    }
+
     public void setEntity(@Nullable Entity entity) {
         this.entity = entity;
     }

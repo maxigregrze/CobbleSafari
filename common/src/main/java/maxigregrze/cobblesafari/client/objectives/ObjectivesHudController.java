@@ -1,7 +1,7 @@
 package maxigregrze.cobblesafari.client.objectives;
 
 import maxigregrze.cobblesafari.client.hud.ObjectivesHudOverlay;
-import maxigregrze.cobblesafari.config.HudConfig;
+import maxigregrze.cobblesafari.config.ClientSettings;
 import maxigregrze.cobblesafari.network.ObjectivesHudSyncPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -35,7 +35,7 @@ public final class ObjectivesHudController {
     private static long clientTick = 0L;
     private static long joinOpenUntilTick = 0L;
     private static int inactiveTicks = 0;
-    /** Session force-open flag; initialized from {@link HudConfig#isObjectivesForceOpen()}. */
+    /** Session force-open flag; initialized from {@link ClientSettings#isObjectivesForceOpen()}. */
     private static boolean forceOpen = false;
 
     private static boolean hasLast = false;
@@ -49,7 +49,7 @@ public final class ObjectivesHudController {
 
     /** Re-apply config defaults (client start or {@code /cobblesafari refresh}). */
     public static void applyHudConfigDefaults() {
-        forceOpen = HudConfig.isObjectivesForceOpen();
+        forceOpen = ClientSettings.isObjectivesForceOpen();
     }
 
     public static void toggleForceOpen() {
@@ -76,7 +76,7 @@ public final class ObjectivesHudController {
             prevProgress[i] = p;
         }
         if (!wasVisible) {
-            joinOpenUntilTick = clientTick + HudConfig.getObjectivesAutoHideTicks();
+            joinOpenUntilTick = clientTick + ClientSettings.getObjectivesAutoHideTicks();
             offset = computeOpenOffset(Minecraft.getInstance()); // open on entry (content-sized)
         }
     }
@@ -95,11 +95,11 @@ public final class ObjectivesHudController {
         } else if (clientTick < joinOpenUntilTick) {
             shouldOpen = true;
         } else {
-            shouldOpen = inactiveTicks >= HudConfig.getObjectivesInactivityShowsTicks();
+            shouldOpen = inactiveTicks >= ClientSettings.getObjectivesInactivityShowsTicks();
         }
 
         float target = shouldOpen ? computeOpenOffset(mc) : CLOSED_OFFSET;
-        float speed = (float) CLOSED_OFFSET / HudConfig.getObjectivesAnimationTicks();
+        float speed = (float) CLOSED_OFFSET / ClientSettings.getObjectivesAnimationTicks();
         if (offset < target) {
             offset = Math.min(target, offset + speed);
         } else if (offset > target) {

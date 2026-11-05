@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Ombre couloir : la texture {@code attack_shadow_large} découpée en trois — demi-disque de départ,
- * colonne centrale étirée sur la longueur, demi-disque d'arrivée — pour une bande aux bords doux.
+ * Ombre couloir : la texture {@code attack_shadow_large} découpée en trois - demi-disque de départ,
+ * colonne centrale étirée sur la longueur, demi-disque d'arrivée - pour une bande aux bords doux.
  */
 public class AttackLaneShadowEntityRenderer extends EntityRenderer<AttackLaneShadowEntity> {
 

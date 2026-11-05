@@ -12,7 +12,7 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 /**
- * {@code jump_4} — Arc-en-ciel (plan 199 § 13.4, AREA ; revu après retours). Le carré est coupé en huit
+ * {@code jump_4} - Arc-en-ciel (plan 199 § 13.4, AREA ; revu après retours). Le carré est coupé en huit
  * cercles de même largeur ; les deux plus petits forment la zone rouge, les six autres vont de l'orange
  * au violet (le dernier jusqu'aux coins). À chaque cycle, Ho-Oh s'illumine de la couleur « sûre »
  * pendant la charge (4 s la première fois, 3 s ensuite) ; puis toutes les autres zones éclatent

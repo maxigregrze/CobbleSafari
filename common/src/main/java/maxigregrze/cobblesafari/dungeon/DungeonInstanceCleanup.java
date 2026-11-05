@@ -27,7 +27,7 @@ public final class DungeonInstanceCleanup {
 
     private static final Set<UUID> IN_FLIGHT_CLEARS = new HashSet<>();
 
-    /** Sentinel for "the allocated slot is not known here" — the caller falls back to deriving it. */
+    /** Sentinel for "the allocated slot is not known here" - the caller falls back to deriving it. */
     public static final int UNKNOWN_SLOT = -1;
 
     private DungeonInstanceCleanup() {}

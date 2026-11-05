@@ -497,8 +497,18 @@ public final class WarpRideClientState {
         return (int) Math.max(1L, Math.round(msAtFifty * factor));
     }
 
-    public int inputCooldownMs() {
-        return scaledMs(inputCooldownMs);
+    /** The server's turn cooldown, in whole ticks: the local gate between two predicted turns. */
+    public int inputCooldownGateMs() {
+        return tickGateMs(inputCooldownMs);
+    }
+
+    /** The server's jump cooldown, in whole ticks; the jump animation keeps {@link #jumpTransitMs()}. */
+    public int jumpCooldownGateMs() {
+        return tickGateMs(jumpTransitMs);
+    }
+
+    private int tickGateMs(int msAtFifty) {
+        return (int) (UltraWarpRideConfig.steeringTicks(msAtFifty, energy, steeringBase, steeringPerEnergy) * 50L);
     }
 
     public int jumpTransitMs() {

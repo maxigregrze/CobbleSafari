@@ -16,7 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Tuile d'attaque CSBoss (plan 199 § 10.1) : posée au-dessus du sol, cycle auto-géré comme
- * {@link CsBossElectricityBlock} — alerte ({@code ACTIVE=false}) puis actif ({@code ACTIVE=true})
+ * {@link CsBossElectricityBlock} - alerte ({@code ACTIVE=false}) puis actif ({@code ACTIVE=true})
  * puis retrait. Le bloc ne fait <b>que</b> le visuel et son cycle : dégâts et effets sont appliqués
  * par l'attaque ({@code CsBossTileField}), qui seule connaît le multiplicateur du boss. Au retrait, la
  * décoration éventuellement remplacée revient ({@link CsBossTileBlockEntity}).

@@ -15,18 +15,18 @@ import java.util.Map;
 /**
  * The Alpha Power, with two distinct levers.
  *
- * <p><b>A — boss bucket.</b> Cobblemon 1.8 spawns wild alphas through the {@code boss} bucket,
+ * <p><b>A - boss bucket.</b> Cobblemon 1.8 spawns wild alphas through the {@code boss} bucket,
  * whose only members are the 396 alpha herd files. Multiplying that bucket's weight is the
  * faithful way to make alphas more common: the player gets real herds, leader and followers.
  *
- * <p><b>B — promotion.</b> On top of that, a small chance for any other spawn to be promoted to
+ * <p><b>B - promotion.</b> On top of that, a small chance for any other spawn to be promoted to
  * an alpha outright, which is exactly what the {@code cobblemon:alpha_chance} bait effect of the
  * Hopo Berry does.
  *
  * <p><b>Why {@code computeIfPresent} matters.</b> Only the world spawner declares a {@code boss}
  * bucket; the fishing, Poke Snack and activated-habitat weight maps do not. They do however share
  * {@code WORLD_SPAWN_POOL}, and {@code Spawner.chooseBucket} intersects the (mutated) weight map
- * with the pool's buckets — so <em>adding</em> a {@code boss} key on those spawners would survive
+ * with the pool's buckets - so <em>adding</em> a {@code boss} key on those spawners would survive
  * the intersection and let alpha herds spawn off a fishing bobber. Never create the key; only
  * scale it when the spawner already has it.
  */

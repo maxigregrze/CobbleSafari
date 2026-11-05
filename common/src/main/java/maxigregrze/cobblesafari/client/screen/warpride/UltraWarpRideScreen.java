@@ -12,6 +12,9 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * The Ultra Warp Ride screen: the GUI scale is undone, then a fixed 1920x1080 canvas is fitted. The
  * rocks, portals, objects and rider are 3D models drawn in perspective passes (action plan 189);
@@ -44,6 +47,8 @@ public class UltraWarpRideScreen extends Screen {
     /** When the last ready went out, for the resend below. */
     private long readySentNanos;
     private boolean closeSent;
+    /** Movement keys currently held: one steer per press, never one per OS key-repeat. */
+    private final Set<InputConstants.Key> heldMoveKeys = new HashSet<>();
     private long lastFrameNanos;
 
     public UltraWarpRideScreen() {
@@ -223,20 +228,45 @@ public class UltraWarpRideScreen extends Screen {
             return true;
         }
 
-        var options = Minecraft.getInstance().options;
-        if (matches(options.keyLeft, keyCode, scanCode)) {
-            sendInput(WarpRidePayloads.INPUT_LEFT);
-            return true;
-        }
-        if (matches(options.keyRight, keyCode, scanCode)) {
-            sendInput(WarpRidePayloads.INPUT_RIGHT);
-            return true;
-        }
-        if (matches(options.keyUp, keyCode, scanCode)) {
-            sendInput(WarpRidePayloads.INPUT_JUMP);
+        int input = movementInput(keyCode, scanCode);
+        if (input != -1) {
+            // A held key reaches keyPressed again on every OS key-repeat: only the first press steers,
+            // so holding a direction turns one lane instead of spinning round the tube.
+            if (heldMoveKeys.add(InputConstants.getKey(keyCode, scanCode))) {
+                sendInput(input);
+            }
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        heldMoveKeys.remove(InputConstants.getKey(keyCode, scanCode));
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    /** The steering input a key is bound to, or -1. */
+    private static int movementInput(int keyCode, int scanCode) {
+        var options = Minecraft.getInstance().options;
+        if (matches(options.keyLeft, keyCode, scanCode)) {
+            return WarpRidePayloads.INPUT_LEFT;
+        }
+        if (matches(options.keyRight, keyCode, scanCode)) {
+            return WarpRidePayloads.INPUT_RIGHT;
+        }
+        if (matches(options.keyUp, keyCode, scanCode)) {
+            return WarpRidePayloads.INPUT_JUMP;
+        }
+        return -1;
+    }
+
+    /** Forgets a held key whose release never arrived (focus lost mid-hold), so its next press steers. */
+    private void forgetReleasedMoveKeys() {
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        heldMoveKeys.removeIf(key -> key.getType() == InputConstants.Type.KEYSYM
+                && key.getValue() != InputConstants.UNKNOWN.getValue()
+                && !InputConstants.isKeyDown(window, key.getValue()));
     }
 
     /**
@@ -314,6 +344,7 @@ public class UltraWarpRideScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        forgetReleasedMoveKeys();
         if (closeAfterWarp && warpSequenceDone) {
             closeAfterWarp = false;
             onClose();
@@ -341,7 +372,7 @@ public class UltraWarpRideScreen extends Screen {
         // Every duration follows the predicted energy, as the server's lock does (plan 191, 3.3).
         if (input == WarpRidePayloads.INPUT_JUMP) {
             int jumpMs = state.jumpTransitMs();
-            state.startLocalCooldown(jumpMs);
+            state.startLocalCooldown(state.jumpCooldownGateMs());
             state.startLocalJump();
             // Taking a portal sends the rider into the axis, so it neither swaps lane nor spins.
             if (!takingPortal) {
@@ -349,12 +380,12 @@ public class UltraWarpRideScreen extends Screen {
                 state.aimAtJump(RANDOM.nextBoolean(), jumpMs);
             }
         } else if (input == WarpRidePayloads.INPUT_LEFT) {
-            state.startLocalCooldown(state.inputCooldownMs());
+            state.startLocalCooldown(state.inputCooldownGateMs());
             state.lane = Math.floorMod(state.lane + 1, WarpRideRenderer.LANE_COUNT);
             state.aimAtLane(state.lane, state.laneRotationMs());
             state.startBank(1);
         } else {
-            state.startLocalCooldown(state.inputCooldownMs());
+            state.startLocalCooldown(state.inputCooldownGateMs());
             state.lane = Math.floorMod(state.lane - 1, WarpRideRenderer.LANE_COUNT);
             state.aimAtLane(state.lane, state.laneRotationMs());
             state.startBank(-1);
@@ -464,6 +495,9 @@ public class UltraWarpRideScreen extends Screen {
         double fadeP = (slot - WarpRideRenderer.WARP_ANIMATION_SLOTS - 1.0)
                 * (state.warpAnimNanos() / 8.0) / Math.max(1L, state.fadeNanos());
         int shade = (int) Math.round((1.0 - Math.max(0.0, Math.min(1.0, fadeP))) * 255.0);
+        if (!maxigregrze.cobblesafari.config.ClientSettings.isWarpRideFlashes()) {
+            shade = 0; // flashes off (action plan 205): straight to black instead of white fading out
+        }
         WarpRideRenderer.fillViewport(graphics, 0xFF000000 | (shade << 16) | (shade << 8) | shade);
         if (fadeP >= 1.0) {
             warpSequenceDone = true;

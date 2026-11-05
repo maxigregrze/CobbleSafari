@@ -25,11 +25,11 @@ public final class RotomPhoneActivationFx {
 
     private RotomPhoneActivationFx() {}
 
-    public static void trigger(ServerPlayer player) {
+    public static void trigger(ServerPlayer player, int kind) {
         ItemStack device = RotomPhoneEquipped.findPhoneForHandOrAccessory(player);
         // The device may have left the hand mid-fall: still show a phone rather than nothing.
         ModNetworking.sendRotomPhoneActivation(player,
-                device.isEmpty() ? new ItemStack(ModItems.ROTOM_PHONE) : device.copy());
+                device.isEmpty() ? new ItemStack(ModItems.ROTOM_PHONE) : device.copy(), kind);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 ROTOM_CRY, SoundSource.PLAYERS, 1.0F, 1.0F);
     }

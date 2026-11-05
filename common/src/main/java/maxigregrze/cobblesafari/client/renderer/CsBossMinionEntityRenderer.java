@@ -101,7 +101,9 @@ public class CsBossMinionEntityRenderer extends EntityRenderer<CsBossMinionEntit
         float scale = info.baseScale() * minion.getRenderScale();
         float bodyYaw = Mth.rotLerp(partialTicks, minion.yBodyRotO, minion.yBodyRot);
 
+        boolean running = minion.getForcedPose() == CsBossMinionEntity.POSE_WALK;
         Runnable afterPose = () -> {
+            syncMoveClip(state, info.species(), running);
             int seq = minion.getAttackSeq();
             Integer lastSeq = lastAttackSeq.get(minion.getUUID());
             if (seq != 0 && (lastSeq == null || lastSeq != seq)) {
@@ -126,6 +128,37 @@ public class CsBossMinionEntityRenderer extends EntityRenderer<CsBossMinionEntit
         CsBossModelRenderer.render(ps, buffer, packedLight, overlay, minion, info, state,
                 scale, minion.getAlpha(), bodyYaw, limbSwing, limbSwingAmount,
                 minion.tickCount + partialTicks, partialTicks, afterPose, forcedPose);
+    }
+
+    /**
+     * Keeps the species' run clip (walk if it has none) playing while the pose is forced to walk, and
+     * stops it otherwise. Played as an active animation on top of whatever pose the model settled on:
+     * the clip moves the legs even when the poser has no usable walk pose. A clip that does not loop is
+     * restarted when it ends.
+     */
+    private static void syncMoveClip(CsBossPosableState state, ResourceLocation species, boolean running) {
+        com.cobblemon.mod.common.client.render.models.blockbench.animation.ActiveAnimation clip = state.getMoveClip();
+        boolean playing = clip != null && state.getActiveAnimations().contains(clip);
+        if (!running) {
+            if (playing) {
+                state.getActiveAnimations().remove(clip);
+            }
+            state.setMoveClip(null);
+            return;
+        }
+        if (playing) {
+            return;
+        }
+        com.cobblemon.mod.common.client.render.models.blockbench.bedrock.animation.BedrockAnimation run =
+                CsBossMoveClips.find(species);
+        if (run == null) {
+            state.setMoveClip(null);
+            return;
+        }
+        com.cobblemon.mod.common.client.render.models.blockbench.bedrock.animation.BedrockActiveAnimation active =
+                new com.cobblemon.mod.common.client.render.models.blockbench.bedrock.animation.BedrockActiveAnimation(run);
+        state.addActiveAnimation(active, s -> kotlin.Unit.INSTANCE);
+        state.setMoveClip(active);
     }
 
     /** Battle-animation priority: first existing wins; if none exist, no animation plays. */

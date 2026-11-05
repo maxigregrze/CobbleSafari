@@ -549,12 +549,15 @@ public class ModCreativeTabs {
                 output.accept(ModBlocks.MEGAPOLIS_STAIRS);
                 output.accept(ModBlocks.MEGAPOLIS_BARRICADE);
                 output.accept(ModBlocks.MEGAPOLIS_WALL);
+                output.accept(ModBlocks.MEGAPOLIS_WALL_LARGE);
                 output.accept(ModBlocks.MEGAPOLIS_ORNED_WALL);
                 output.accept(ModBlocks.MEGAPOLIS_BLOCK);
+                output.accept(ModBlocks.MEGAPOLIS_LAMP);
                 output.accept(ModBlocks.MEGAPOLIS_ROAD);
                 output.accept(ModBlocks.MEGAPOLIS_ROAD_PATTERN);
                 output.accept(ModBlocks.MEGAPOLIS_DOOR);
                 output.accept(ModBlocks.MEGAPOLIS_DOOR_ALT);
+                output.accept(ModBlocks.MEGAPOLIS_BEAM);
                 // Ultra Space set (plan 185)
                 output.accept(ModBlocks.ULTRASPACE_SAND);
                 output.accept(ModBlocks.ULTRASPACE_SAND_PATH);

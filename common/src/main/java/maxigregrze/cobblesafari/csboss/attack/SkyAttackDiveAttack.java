@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * {@code base_flying_1} — Sky Attack (plan 199 § 12.1, TARGETED ; revu après retours).
+ * {@code base_flying_1} - Sky Attack (plan 199 § 12.1, TARGETED ; revu après retours).
  * <ol>
  *   <li>Ho-Oh disparaît avec le clignotement de fuite du Safari ({@link CsBossVanish}) ;</li>
  *   <li>pour chacun des 2 plongeons : une copie de Ho-Oh par joueur réapparaît (même clignotement,

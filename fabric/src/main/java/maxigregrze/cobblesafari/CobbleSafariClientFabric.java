@@ -48,6 +48,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -158,12 +159,16 @@ public class CobbleSafariClientFabric implements ClientModInitializer {
             maxigregrze.cobblesafari.client.screen.rotomphone.RotomPhonePcSession.tickCleanup(client);
             maxigregrze.cobblesafari.client.rotomphone.RotoGlideClient.tick(client);
             maxigregrze.cobblesafari.client.teleporter.TeleportPadClient.tick(client);
-            maxigregrze.cobblesafari.client.obstacle.ShardClusterClient.tick(client);
             maxigregrze.cobblesafari.client.rotomphone.RotomPhoneKeybind.clientTick(client);
             maxigregrze.cobblesafari.client.objectives.ObjectivesKeybind.clientTick(client);
             maxigregrze.cobblesafari.client.objectives.ObjectivesHudController.clientTick(client);
             maxigregrze.cobblesafari.client.UltraLootClientTicker.onClientTick(client);
         });
+
+        // The timer HUD must not outlive its connection (plan 204, T1). Fabric may fire this off
+        // the render thread, which is the one reading the HUD state.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(TimerHudOverlay::reset));
     }
 
     private void registerTooltips() {
@@ -200,7 +205,7 @@ public class CobbleSafariClientFabric implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 maxigregrze.cobblesafari.network.RotomPhoneActivationPayload.TYPE, (payload, context) -> {
                     context.client().execute(() ->
-                            maxigregrze.cobblesafari.client.effect.ClientRotomPhoneFx.accept(payload.device()));
+                            maxigregrze.cobblesafari.client.effect.ClientRotomPhoneFx.accept(payload.device(), payload.kind()));
                 });
 
         ClientPlayNetworking.registerGlobalReceiver(DimensionalBanSyncPayload.TYPE, (payload, context) -> {
@@ -568,6 +573,7 @@ public class CobbleSafariClientFabric implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.ULTRA_ENTRANCE_PORTAL,
                 maxigregrze.cobblesafari.client.renderer.UltraEntrancePortalBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.DUNGEON_PORTAL, DungeonPortalBlockEntityRenderer::new);
+        maxigregrze.cobblesafari.client.renderer.CobbleSafariPortalAppearances.register();
         BlockEntityRenderers.register(ModBlockEntities.VOID_BLOCK, VoidBlockRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.GIRATINA_CORE, GiratinaCoreBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.ULTRAWARPDIVE,
@@ -575,6 +581,8 @@ public class CobbleSafariClientFabric implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.DISTORTION_PORTAL, DistortionPortalBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.LOST_ITEM, LostItemBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.LIGHTNINGSPOT, LightningSpotBlockEntityRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SHARDCLUSTER,
+                maxigregrze.cobblesafari.client.renderer.ShardClusterBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.AUSPICIOUS_POKEBALL, AuspiciousPokeballBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.AUSPICIOUS_POKEBALL_GOLD, AuspiciousPokeballBlockEntityRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.UNION_ROOM_DECOR, maxigregrze.cobblesafari.client.renderer.UnionRoomDecorBlockEntityRenderer::new);

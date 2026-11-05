@@ -25,6 +25,8 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -41,11 +43,20 @@ public class PortalSpawnerBlock extends BaseEntityBlock {
     public static final MapCodec<PortalSpawnerBlock> CODEC = simpleCodec(PortalSpawnerBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
+    /**
+     * Set when the spawner is placed against the underside of a block (action plan 205, § 4): the
+     * shadow is then flush with the ceiling and the portal it opens is the normal one in the cell
+     * below, so the pair needs two blocks of height instead of three.
+     */
+    public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
+
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
+    private static final VoxelShape SHAPE_HANGING = Block.box(0, 15, 0, 16, 16, 16);
 
     public PortalSpawnerBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH)
+                .setValue(HANGING, false));
     }
 
     @Override
@@ -55,7 +66,7 @@ public class PortalSpawnerBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, HANGING);
     }
 
     @Override
@@ -64,7 +75,9 @@ public class PortalSpawnerBlock extends BaseEntityBlock {
         if (player != null && !player.isCreative()) {
             return null;
         }
-        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return this.defaultBlockState()
+                .setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(HANGING, context.getClickedFace() == Direction.DOWN);
     }
 
     @Override
@@ -84,7 +97,7 @@ public class PortalSpawnerBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return state.getValue(HANGING) ? SHAPE_HANGING : SHAPE;
     }
 
     @Override

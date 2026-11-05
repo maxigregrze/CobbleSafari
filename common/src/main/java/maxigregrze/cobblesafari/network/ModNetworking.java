@@ -70,7 +70,7 @@ public class ModNetworking {
     }
 
     /** Flashes the player's Rotom device on their screen (action plan 198, part H). */
-    public static void sendRotomPhoneActivation(ServerPlayer player, ItemStack device) {
-        Services.PLATFORM.sendPayloadToPlayer(player, new RotomPhoneActivationPayload(device));
+    public static void sendRotomPhoneActivation(ServerPlayer player, ItemStack device, int kind) {
+        Services.PLATFORM.sendPayloadToPlayer(player, new RotomPhoneActivationPayload(device, kind));
     }
 }

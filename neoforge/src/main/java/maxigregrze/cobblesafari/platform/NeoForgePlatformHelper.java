@@ -28,6 +28,24 @@ import java.nio.file.Path;
 public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
+    public int fluidContainerState(net.minecraft.world.item.ItemStack stack) {
+        try {
+            var handler = stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+            if (handler == null) {
+                return 0;
+            }
+            for (int tank = 0; tank < handler.getTanks(); tank++) {
+                if (!handler.getFluidInTank(tank).isEmpty()) {
+                    return 2;
+                }
+            }
+            return 1;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    @Override
     public String getPlatformName() {
         return "NeoForge";
     }

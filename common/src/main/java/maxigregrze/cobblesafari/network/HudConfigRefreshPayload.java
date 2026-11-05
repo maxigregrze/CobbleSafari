@@ -6,7 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** S2C signal for connected clients to reload {@code hud_config.json} after {@code /cobblesafari refresh}. */
+/** S2C signal for connected clients to reload {@code client_settings.json} after {@code /cobblesafari refresh}. */
 public record HudConfigRefreshPayload() implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<HudConfigRefreshPayload> TYPE =

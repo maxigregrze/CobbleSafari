@@ -1,0 +1,6 @@
+{
+  "variants": {
+      "alt=false": { "model": "cobblesafari:block/megapolis_wall_large" },
+      "alt=true":  { "model": "cobblesafari:block/megapolis_wall_large_alt" }
+  }
+}

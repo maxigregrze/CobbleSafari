@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import maxigregrze.cobblesafari.init.ModBlocks;
 import net.minecraft.Util;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 
 public final class DungeonPortalLikeRenderer {
@@ -22,7 +24,8 @@ public final class DungeonPortalLikeRenderer {
     private static final float CENTER_X = 0.5f;
     private static final float CENTER_Y = 1.0f;
     private static final float CENTER_Z = 0.5f;
-    private static final float SPIN_Z_DEGREES_PER_TICK = 2.5f;
+    /** The Hoopa effect's spin, shared with the dungeon portal appearance presets (action plan 203). */
+    public static final float SPIN_Z_DEGREES_PER_TICK = 2.5f;
 
     private static final float SHADER_RED = 126f / 255f;
     private static final float SHADER_GREEN = 2f / 255f;
@@ -43,33 +46,56 @@ public final class DungeonPortalLikeRenderer {
     ) {
         poseStack.pushPose();
 
+        renderEndDisc(poseStack, bufferSource, facing, packedOverlay);
+
+        float spinZ = (float) ((animationTime(blockEntity, partialTick) * SPIN_Z_DEGREES_PER_TICK) % 360.0);
+        renderSpinningOverlay(blockRenderDispatcher, ModBlocks.DUNGEON_PORTAL_EFFECT.defaultBlockState(), facing,
+                spinZ, poseStack, bufferSource, packedLight, packedOverlay);
+
+        poseStack.popPose();
+    }
+
+    /** Game time plus the partial tick: the clock every portal animation runs on. */
+    public static double animationTime(BlockEntity blockEntity, float partialTick) {
+        Level level = blockEntity.getLevel();
+        return level != null ? level.getGameTime() + (double) partialTick : partialTick;
+    }
+
+    /** The End-portal disc, through the Iris-compatible path when a shaderpack is active. */
+    public static void renderEndDisc(PoseStack poseStack, MultiBufferSource bufferSource, Direction facing,
+                                     int packedOverlay) {
         if (ShaderCompatHelper.isIrisShaderActive()) {
             ShaderCompatHelper.renderAsEndPortal(
                     () -> renderPortalCircleShaderCompat(poseStack, bufferSource, facing, packedOverlay));
         } else {
             renderPortalCircle(poseStack, bufferSource, facing);
         }
-
-        renderEffectOverlay(blockEntity, partialTick, facing, poseStack, bufferSource, packedLight, packedOverlay, blockRenderDispatcher);
-
-        poseStack.popPose();
     }
 
-    private static void renderEffectOverlay(
-            BlockEntity blockEntity,
-            float partialTick,
+    /**
+     * Draws {@code state}'s baked model, whatever its render shape: {@code renderSingleBlock} skips
+     * an {@code ENTITYBLOCK_ANIMATED} block, which the dungeon portal is since action plan 203.
+     */
+    public static void renderBakedModel(BlockRenderDispatcher blockRenderDispatcher, BlockState state,
+                                        PoseStack poseStack, MultiBufferSource bufferSource,
+                                        int packedLight, int packedOverlay) {
+        blockRenderDispatcher.getModelRenderer().renderModel(poseStack.last(),
+                bufferSource.getBuffer(ItemBlockRenderTypes.getRenderType(state, false)),
+                state, blockRenderDispatcher.getBlockModel(state), 1.0f, 1.0f, 1.0f, packedLight, packedOverlay);
+    }
+
+    /** {@code effect}, authored facing north, turned to {@code facing} and spun about (0.5, 1.0). */
+    @SuppressWarnings("java:S107")
+    public static void renderSpinningOverlay(
+            BlockRenderDispatcher blockRenderDispatcher,
+            BlockState effect,
             Direction facing,
+            float spinZ,
             PoseStack poseStack,
             MultiBufferSource bufferSource,
             int packedLight,
-            int packedOverlay,
-            BlockRenderDispatcher blockRenderDispatcher
+            int packedOverlay
     ) {
-        Level level = blockEntity.getLevel();
-
-        double t = level != null ? level.getGameTime() + (double) partialTick : partialTick;
-        float spinZ = (float) ((t * SPIN_Z_DEGREES_PER_TICK) % 360.0);
-
         poseStack.pushPose();
         poseStack.translate(0.5, 0.0, 0.5);
         poseStack.mulPose(Axis.YP.rotationDegrees(blockModelYRotation(facing)));
@@ -79,17 +105,12 @@ public final class DungeonPortalLikeRenderer {
         poseStack.mulPose(Axis.ZP.rotationDegrees(spinZ));
         poseStack.translate(-0.5, -1.0, -0.5);
 
-        blockRenderDispatcher.renderSingleBlock(
-                ModBlocks.DUNGEON_PORTAL_EFFECT.defaultBlockState(),
-                poseStack,
-                bufferSource,
-                packedLight,
-                packedOverlay
-        );
+        renderBakedModel(blockRenderDispatcher, effect, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
 
-    private static float blockModelYRotation(Direction facing) {
+    /** The blockstate {@code y} rotation of a model authored facing north. */
+    public static float blockModelYRotation(Direction facing) {
         return switch (facing) {
             case SOUTH -> 180.0f;
             case WEST -> 270.0f;

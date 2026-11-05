@@ -7,6 +7,8 @@ import kotlin.Unit;
 import maxigregrze.cobblesafari.CobbleSafari;
 import maxigregrze.cobblesafari.effect.RedShackledPlayerGuard;
 import maxigregrze.cobblesafari.manager.BannedItemsManager;
+import maxigregrze.cobblesafari.manager.FluidContainerRules;
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,7 +26,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.resources.ResourceKey;
@@ -37,6 +42,11 @@ public class DimensionalBanEventHandler {
             Registries.ITEM, ResourceLocation.fromNamespaceAndPath("cobblemon", "tumblestones"));
 
     private static final int MOUNT_CHECK_INTERVAL = 20;
+
+    private static final String BLOCK_PLACING_BANNED_KEY = "cobblesafari.ban.block_placing_banned";
+    private static final String LIQUID_PLACING_BANNED_KEY = "cobblesafari.ban.liquid_placing_banned";
+    private static final String LIQUID_BREAKING_BANNED_KEY = "cobblesafari.ban.liquid_breaking_banned";
+    private static final String PARKOUR_BANNED_KEY = "cobblesafari.ban.parkour_banned";
 
     private DimensionalBanEventHandler() {}
 
@@ -60,6 +70,15 @@ public class DimensionalBanEventHandler {
             return InteractionResultHolder.fail(stack);
         }
 
+        String restrictedKey = player.isCreative() ? null : restrictedItemDenialKey(world.dimension(), stack);
+        if (restrictedKey != null) {
+            if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.sendSystemMessage(Component.translatable(restrictedKey));
+                serverPlayer.inventoryMenu.sendAllDataToRemote();
+            }
+            return InteractionResultHolder.fail(stack);
+        }
+
         return InteractionResultHolder.pass(stack);
     }
 
@@ -69,60 +88,104 @@ public class DimensionalBanEventHandler {
             return shackled;
         }
 
-        ItemStack stack = player.getItemInHand(hand);
-
-        if (!stack.isEmpty() && !player.isCreative()) {
-            if (BannedItemsManager.isItemBanned(world.dimension(), stack.getItem())) {
-                if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.sendSystemMessage(
-                            Component.translatable("cobblesafari.ban.item_banned")
-                    );
-                    resyncBlock(serverPlayer, hitResult);
-                }
-                return InteractionResult.FAIL;
-            }
-            if (!BannedItemsManager.isBlockPlacingAllowed(world.dimension())
-                    && isCustomBlockPlacingItem(stack)) {
-                if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.sendSystemMessage(
-                            Component.translatable("cobblesafari.ban.block_placing_banned")
-                    );
-                    resyncBlock(serverPlayer, hitResult);
-                }
-                return InteractionResult.FAIL;
-            }
-        }
-
-        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
+        String denialKey = useBlockDenialKey(player, world, player.getItemInHand(hand));
+        if (denialKey == null) {
             return InteractionResult.PASS;
         }
 
-        if (player.isCreative()) {
-            return InteractionResult.PASS;
+        // The ban is on the held item, not on the block. Cancelling the whole click used to lock a
+        // player holding berries or a torch out of digsites, notes and devices (plan 202, § 3).
+        InteractionResult blockResult = useBlockEmptyHanded(player, world, hand, hitResult);
+        if (blockResult.consumesAction()) {
+            return blockResult;
         }
 
-        if (!BannedItemsManager.isBlockPlacingAllowed(world.dimension())) {
-            if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.sendSystemMessage(
-                        Component.translatable("cobblesafari.ban.block_placing_banned")
-                );
-                resyncBlock(serverPlayer, hitResult);
-            }
-            return InteractionResult.FAIL;
+        if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.sendSystemMessage(Component.translatable(denialKey));
+            resyncBlock(serverPlayer, hitResult);
         }
+        return InteractionResult.FAIL;
+    }
 
+    /** The message key refusing the held item on a block click, or {@code null} when it is allowed. */
+    private static String useBlockDenialKey(Player player, Level world, ItemStack stack) {
+        if (stack.isEmpty() || player.isCreative()) {
+            return null;
+        }
+        ResourceKey<Level> dimension = world.dimension();
+        if (BannedItemsManager.isItemBanned(dimension, stack.getItem())) {
+            return "cobblesafari.ban.item_banned";
+        }
+        String restrictedKey = restrictedItemDenialKey(dimension, stack);
+        if (restrictedKey != null) {
+            return restrictedKey;
+        }
+        boolean placingAllowed = BannedItemsManager.isBlockPlacingAllowed(dimension);
+        if (!placingAllowed && isCustomBlockPlacingItem(stack)) {
+            return BLOCK_PLACING_BANNED_KEY;
+        }
+        if (!(stack.getItem() instanceof BlockItem blockItem)) {
+            return null;
+        }
+        if (!placingAllowed) {
+            return BLOCK_PLACING_BANNED_KEY;
+        }
         Block block = blockItem.getBlock();
-        if (BannedItemsManager.isBlockBanned(world.dimension(), block)) {
-            if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.sendSystemMessage(
-                        Component.translatable("cobblesafari.ban.block_banned")
-                );
-                resyncBlock(serverPlayer, hitResult);
-            }
-            return InteractionResult.FAIL;
+        if (BannedItemsManager.isBlockBanned(dimension, block)) {
+            return "cobblesafari.ban.block_banned";
         }
+        return null;
+    }
 
-        return InteractionResult.PASS;
+    /**
+     * Lets the targeted block answer the click as it would for an empty hand, so a refused item never
+     * locks the player out of the block itself. Vanilla's own rules hold: main hand only, and no block
+     * interaction while sneaking with something in hand. The held item is never handed to the block,
+     * so it cannot be spent or placed through it.
+     */
+    private static InteractionResult useBlockEmptyHanded(Player player, Level world, InteractionHand hand,
+                                                         BlockHitResult hitResult) {
+        if (hand != InteractionHand.MAIN_HAND || player.isSecondaryUseActive() || player.isSpectator()) {
+            return InteractionResult.PASS;
+        }
+        InteractionResult result = world.getBlockState(hitResult.getBlockPos()).useWithoutItem(world, player, hitResult);
+        if (result.consumesAction() && player instanceof ServerPlayer serverPlayer) {
+            CriteriaTriggers.DEFAULT_BLOCK_USE.trigger(serverPlayer, hitResult.getBlockPos());
+        }
+        return result;
+    }
+
+    /**
+     * The message key refusing a fluid container or a parkour item in this dimension, or {@code null}
+     * (action plan 205, § 3). A filled bucket places liquid, so it follows {@code allowBlockPlacing};
+     * an empty one picks liquid up, so it follows {@code allowBlockBreaking}.
+     */
+    private static String restrictedItemDenialKey(ResourceKey<Level> dimension, ItemStack stack) {
+        switch (FluidContainerRules.stateOf(stack)) {
+            case FILLED -> {
+                if (!BannedItemsManager.isBlockPlacingAllowed(dimension)) {
+                    return LIQUID_PLACING_BANNED_KEY;
+                }
+            }
+            case EMPTY -> {
+                if (!BannedItemsManager.isBlockBreakingAllowed(dimension)) {
+                    return LIQUID_BREAKING_BANNED_KEY;
+                }
+            }
+            default -> {
+                // not a fluid container
+            }
+        }
+        if (!BannedItemsManager.isParkourItemAllowed(dimension) && isParkourItem(stack)) {
+            return PARKOUR_BANNED_KEY;
+        }
+        return null;
+    }
+
+    /** Ender pearl, chorus fruit, wind charge and every boat (the {@code minecraft:boats} tag). */
+    private static boolean isParkourItem(ItemStack stack) {
+        return stack.is(Items.ENDER_PEARL) || stack.is(Items.CHORUS_FRUIT) || stack.is(Items.WIND_CHARGE)
+                || stack.is(ItemTags.BOATS);
     }
 
     private static boolean isCustomBlockPlacingItem(ItemStack stack) {
@@ -215,6 +278,10 @@ public class DimensionalBanEventHandler {
                     && !BannedItemsManager.isMountingAllowed(player.level().dimension())) {
                 player.stopRiding();
                 player.sendSystemMessage(Component.translatable("cobblesafari.ban.mounting_banned"));
+            } else if (player.getVehicle() instanceof Boat
+                    && !BannedItemsManager.isParkourItemAllowed(player.level().dimension())) {
+                player.stopRiding();
+                player.sendSystemMessage(Component.translatable(PARKOUR_BANNED_KEY));
             }
         }
     }

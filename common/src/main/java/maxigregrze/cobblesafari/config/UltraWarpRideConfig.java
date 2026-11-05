@@ -118,11 +118,20 @@ public class UltraWarpRideConfig {
     }
 
     public long inputCooldownTicks(double energy) {
-        return Math.max(1L, Math.round(inputCooldownMs * steeringFactor(energy, steeringBase, steeringPerEnergy) / 50.0));
+        return steeringTicks(inputCooldownMs, energy, steeringBase, steeringPerEnergy);
     }
 
     public long jumpTransitTicks(double energy) {
-        return Math.max(1L, Math.round(jumpTransitMs * steeringFactor(energy, steeringBase, steeringPerEnergy) / 50.0));
+        return steeringTicks(jumpTransitMs, energy, steeringBase, steeringPerEnergy);
+    }
+
+    /**
+     * A steering duration at 50 energy, scaled for {@code energy} and rounded to whole server ticks
+     * (at least one). The client gates its predicted inputs on the same value, so it never predicts
+     * a turn the server would refuse.
+     */
+    public static long steeringTicks(int msAtFifty, double energy, double base, double perEnergy) {
+        return Math.max(1L, Math.round(msAtFifty * steeringFactor(energy, base, perEnergy) / 50.0));
     }
 
     public long openingGraceTicks() {

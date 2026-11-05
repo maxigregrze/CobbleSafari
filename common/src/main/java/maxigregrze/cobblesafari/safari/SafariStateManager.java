@@ -202,9 +202,9 @@ public class SafariStateManager {
      * <p>Two hard fallbacks send an alpha back to the ordinary flee path, because in both cases it
      * would otherwise become neither catchable by attrition nor losable:
      * <ul>
-     *   <li><b>Peaceful difficulty</b> — both {@code AttackAngryAtTask} and the {@code switch_to_fight}
+     *   <li><b>Peaceful difficulty</b> - both {@code AttackAngryAtTask} and the {@code switch_to_fight}
      *       task bail out on {@link Difficulty#PEACEFUL}, so no attack would ever land.</li>
-     *   <li><b>{@code fightsMelee == false}</b> — the alpha would enter the fight activity and give
+     *   <li><b>{@code fightsMelee == false}</b> - the alpha would enter the fight activity and give
      *       chase without ever being able to strike.</li>
      * </ul>
      */
@@ -223,7 +223,7 @@ public class SafariStateManager {
 
     /**
      * Rolls the same 255-sided die the flee path uses, but resolves it as rage. Mud balls therefore
-     * still "push" an alpha and bait still soothes it — what changes is the outcome, not the odds.
+     * still "push" an alpha and bait still soothes it - what changes is the outcome, not the odds.
      */
     private static void tryEnrage(PokemonEntity pokemonEntity) {
         UUID entityId = pokemonEntity.getUUID();
@@ -289,7 +289,7 @@ public class SafariStateManager {
      * already written {@code ATTACK_TARGET} and never runs again while it is present, so the alpha
      * would keep attacking. Both memories go together.
      *
-     * @param viaBait when {@code true}, pins the mood to its calmest end — the real cost of
+     * @param viaBait when {@code true}, pins the mood to its calmest end - the real cost of
      *                de-escalating with bait instead of surviving the timer.
      */
     private static void calmRage(PokemonEntity pokemonEntity, SafariPokemonState state, boolean viaBait) {

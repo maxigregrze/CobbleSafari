@@ -144,6 +144,22 @@ public final class WarpRideSession {
         return phase;
     }
 
+    /** Thousands of light-years of the odometer already reported to the objectives. */
+    private int lightyearStepsReported;
+
+    /**
+     * Thousands of light-years crossed since the last call (action plan 205, § 5.3): each step is
+     * reported once, so a ride can never credit the same thousand twice.
+     */
+    public int drainLightyearSteps() {
+        int steps = (int) Math.floor(odometer / 1000.0) - lightyearStepsReported;
+        if (steps <= 0) {
+            return 0;
+        }
+        lightyearStepsReported += steps;
+        return steps;
+    }
+
     public double getOdometer() {
         return odometer;
     }

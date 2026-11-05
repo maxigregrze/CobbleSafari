@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * {@code base_flying_4} — Gust / Whirlwind (plan 199 § 12.4, TARGETED). Une tornade par joueur le
+ * {@code base_flying_4} - Gust / Whirlwind (plan 199 § 12.4, TARGETED). Une tornade par joueur le
  * poursuit lentement. Au contact : 3 dégâts, puis prise par un {@link CarrierEntity} (un tour autour
  * de la tornade en montant, 1,5 s) et projection vers l'extérieur ; immunité 2 s à cette tornade.
  */

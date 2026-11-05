@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "segment=single": {
+      "model": "cobblesafari:block/megapolis_beam_single"
+    },
+    "segment=bottom": {
+      "model": "cobblesafari:block/megapolis_beam_bottom"
+    },
+    "segment=middle": {
+      "model": "cobblesafari:block/megapolis_beam_middle"
+    },
+    "segment=top": {
+      "model": "cobblesafari:block/megapolis_beam_top"
+    }
+  }
+}

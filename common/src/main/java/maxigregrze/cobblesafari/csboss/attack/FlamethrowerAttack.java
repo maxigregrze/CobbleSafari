@@ -10,7 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * {@code base_fire_4} — Flamethrower (plan 199 § 11.4, SPREAD ; revu après retours). Un jet de flammes
+ * {@code base_fire_4} - Flamethrower (plan 199 § 11.4, SPREAD ; revu après retours). Un jet de flammes
  * à hauteur des pieds part du boss jusqu'au bord du carré d'arène (coins compris) et balaie 270°, deux
  * fois : le second balayage repart du côté opposé à la fin du premier, en sens inverse (on ne peut pas
  * rester collé derrière le jet). Sauter par-dessus ou rester derrière. 3 par contact (i-frames).

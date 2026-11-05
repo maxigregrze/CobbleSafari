@@ -7,7 +7,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * "Objectives HUD toggler" keybind (default {@code O}). Toggles the client-local
- * session force-open flag (initialized from {@code hud_config.json}, not written back); purely
+ * session force-open flag (initialized from {@code client_settings.json}, not written back); purely
  * client-side, no networking.
  */
 public final class ObjectivesKeybind {

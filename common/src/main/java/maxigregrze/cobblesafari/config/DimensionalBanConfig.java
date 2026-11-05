@@ -147,6 +147,7 @@ public class DimensionalBanConfig {
             int loadedVersion = readStoredVersion(root);
             boolean mountingMigrated = migrateForbidMounting(root, data);
             boolean elytraMigrated = migrateForbidElytra(root, data);
+            boolean parkourMigrated = migrateForbidParkourItems(root, data);
             boolean jumpMigrated = migrateDungeonJumpRestrictions(loadedVersion, data);
             boolean ultraMigrated = seedMissingDimensions(
                     loadedVersion, VERSION_ULTRA_DIMENSIONS, ULTRA_DIMENSION_IDS, data);
@@ -156,8 +157,12 @@ public class DimensionalBanConfig {
                     loadedVersion, VERSION_PARIS, PARIS_DIMENSION_IDS, data);
             ultraMigrated = ultraMigrated || ultraSubMigrated || parisMigrated;
             CobbleSafari.LOGGER.info("CobbleSafari >> dimensional_restrictions_config.json loaded successfully from {}", CONFIG_PATH);
-            if (mountingMigrated || elytraMigrated || jumpMigrated || ultraMigrated) {
+            if (mountingMigrated || elytraMigrated || parkourMigrated || jumpMigrated || ultraMigrated) {
                 save();
+                if (parkourMigrated) {
+                    CobbleSafari.LOGGER.info(
+                            "CobbleSafari >> dimensional_restrictions_config.json migrated: forbidParkourItems defaults written");
+                }
                 if (elytraMigrated) {
                     CobbleSafari.LOGGER.info(
                             "CobbleSafari >> dimensional_restrictions_config.json migrated: forbidElytra defaults written");
@@ -240,6 +245,32 @@ public class DimensionalBanConfig {
                 migrationNeeded = true;
                 DimensionalBanData.DimensionRestrictions preset = defaults.dimensions.get(dimensionId);
                 entry.getValue().forbidElytra = preset != null && preset.forbidElytra;
+            }
+        }
+        return migrationNeeded;
+    }
+
+    /**
+     * File predating the forbidParkourItems field (action plan 205, § 3.4): same rule as
+     * {@link #migrateForbidElytra} - an entry that does not declare the key takes the built-in default
+     * of its dimension ({@code false} for a dimension the mod does not ship), an entry that declares it
+     * keeps its value.
+     */
+    private static boolean migrateForbidParkourItems(JsonObject root, DimensionalBanData loaded) {
+        JsonObject dims = root.has(KEY_DIMENSIONS) && root.get(KEY_DIMENSIONS).isJsonObject()
+                ? root.getAsJsonObject(KEY_DIMENSIONS) : null;
+        if (dims == null) {
+            return false;
+        }
+        DimensionalBanData defaults = new DimensionalBanData();
+        boolean migrationNeeded = false;
+        for (Map.Entry<String, DimensionalBanData.DimensionRestrictions> entry : loaded.dimensions.entrySet()) {
+            String dimensionId = entry.getKey();
+            if (dims.has(dimensionId) && dims.get(dimensionId).isJsonObject()
+                    && !dims.getAsJsonObject(dimensionId).has("forbidParkourItems")) {
+                migrationNeeded = true;
+                DimensionalBanData.DimensionRestrictions preset = defaults.dimensions.get(dimensionId);
+                entry.getValue().forbidParkourItems = preset != null && preset.forbidParkourItems;
             }
         }
         return migrationNeeded;

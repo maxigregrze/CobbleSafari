@@ -48,6 +48,15 @@ public class CobbleSafariMixinPlugin implements IMixinConfigPlugin {
     /** Iris's entry class file, shared by its Fabric and NeoForge builds. */
     private static final String IRIS_CLASS_FILE = "net/irisshaders/iris/Iris.class";
 
+    /** Figura compat mixins: only applied when Figura is actually present (action plan 205, § 7). */
+    private static final Set<String> FIGURA_MIXIN_CLASSES = Set.of(
+            "maxigregrze.cobblesafari.mixin.client.FiguraArmorCompatMixin"
+    );
+
+    /** Figura's compat class file, the target of the mixin, shared by its Fabric and NeoForge builds. */
+    private static final String FIGURA_CLASS_FILE = "org/figuramc/figura/compat/GeckoLibCompat.class";
+
+    private boolean figuraPresent = false;
     private boolean jigsawMixinsEnabled = true;
     private boolean constantMusicPresent = false;
     private boolean irisPresent = false;
@@ -73,6 +82,10 @@ public class CobbleSafariMixinPlugin implements IMixinConfigPlugin {
         // Looked up as a resource, never loaded: Iris is the target of IrisCurrentDimensionMixin, and
         // loading it here would define it before that mixin could be applied.
         irisPresent = CobbleSafariMixinPlugin.class.getClassLoader().getResource(IRIS_CLASS_FILE) != null;
+        figuraPresent = CobbleSafariMixinPlugin.class.getClassLoader().getResource(FIGURA_CLASS_FILE) != null;
+        if (figuraPresent) {
+            LOGGER.info("Detected Figura, enabling CobbleSafari armor model compat mixin");
+        }
         if (irisPresent) {
             LOGGER.info("Detected Iris, enabling CobbleSafari End-style dimension mixin for shader packs");
         }
@@ -102,6 +115,9 @@ public class CobbleSafariMixinPlugin implements IMixinConfigPlugin {
         }
         if (IRIS_MIXIN_CLASSES.contains(mixinClassName)) {
             return irisPresent;
+        }
+        if (FIGURA_MIXIN_CLASSES.contains(mixinClassName)) {
+            return figuraPresent;
         }
         return true;
     }

@@ -179,7 +179,7 @@ public final class WarpRideDestinationLoader {
 
         if (!WarpRideDestinationRegistry.register(destination)) {
             CobbleSafari.LOGGER.warn("[WarpRide] Destination {} duplicates typeId={} already "
-                    + "registered; skipping. typeId must be unique — it is what a persisted record "
+                    + "registered; skipping. typeId must be unique - it is what a persisted record "
                     + "resolves through", fileId, typeId);
             return false;
         }

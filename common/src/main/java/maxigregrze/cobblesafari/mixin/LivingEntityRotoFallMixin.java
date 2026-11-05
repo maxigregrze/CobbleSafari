@@ -40,7 +40,7 @@ public abstract class LivingEntityRotoFallMixin {
             // the guard went up mid-fall (action plan 198, part H).
             if (self instanceof ServerPlayer player
                     && calculateFallDamage(fallDistance, multiplier) > ACTIVATION_MIN_PREVENTED_DAMAGE) {
-                RotomPhoneActivationFx.trigger(player);
+                RotomPhoneActivationFx.trigger(player, maxigregrze.cobblesafari.network.RotomPhoneActivationPayload.KIND_FALL);
             }
             cir.setReturnValue(false);
             cir.cancel();

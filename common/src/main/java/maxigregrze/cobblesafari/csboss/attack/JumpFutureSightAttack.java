@@ -15,7 +15,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * {@code jump_5} — Prescience (plan 199 § 13.5, TARGETED ; revu après retours). Toutes les secondes,
+ * {@code jump_5} - Prescience (plan 199 § 13.5, TARGETED ; revu après retours). Toutes les secondes,
  * la position de chaque joueur est marquée d'un disque rose au sol qui se densifie ; 2 s plus tard,
  * une frappe psychique s'y abat (4 dégâts dans un rayon de 2,5) : il faut continuer à bouger.
  */

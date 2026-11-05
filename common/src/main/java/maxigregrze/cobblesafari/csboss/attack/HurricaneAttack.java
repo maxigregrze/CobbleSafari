@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code base_flying_3} — Hurricane (plan 199 § 12.3, AREA). Deux vagues (0 s et 6 s) de courants
+ * {@code base_flying_3} - Hurricane (plan 199 § 12.3, AREA). Deux vagues (0 s et 6 s) de courants
  * ascendants posés en champ de Perlin sur ~35 % du sol. Tuile active : impulsion unique vers le haut
  * (~4 blocs), Nausée 5 s et 3 dégâts, une fois par joueur et par vague.
  */

@@ -5,7 +5,7 @@ import com.cobblemon.mod.common.pokemon.Species;
 import com.mojang.blaze3d.systems.RenderSystem;
 import maxigregrze.cobblesafari.CobbleSafari;
 import maxigregrze.cobblesafari.client.objectives.ObjectivesHudController;
-import maxigregrze.cobblesafari.config.HudConfig;
+import maxigregrze.cobblesafari.config.ClientSettings;
 import maxigregrze.cobblesafari.network.ObjectivesHudSyncPayload;
 import maxigregrze.cobblesafari.power.PowerVariantRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -118,8 +118,8 @@ public final class ObjectivesHudOverlay {
 
     private static int computeTopY(int screenHeight) {
         int travel = screenHeight - ObjectivesHudController.AREA_HEIGHT;
-        if (HudConfig.isObjectivesUsePercentage()) {
-            return Math.round(HudConfig.getObjectivesPlacementPercentage() * travel);
+        if (ClientSettings.isObjectivesUsePercentage()) {
+            return Math.round(ClientSettings.getObjectivesPlacementPercentage() * travel);
         }
         return travel / 2;
     }

@@ -74,6 +74,16 @@ public interface IPlatformHelper {
         return chest.is(Items.ELYTRA) && ElytraItem.isFlyEnabled(chest);
     }
 
+    /**
+     * What the loader's own fluid API says about this stack: {@code 0} = not a fluid container,
+     * {@code 1} = an empty one (it can pick a fluid up), {@code 2} = one holding a fluid (it can place
+     * it). Covers the buckets of other mods and any fluid item the vanilla {@code BucketItem} check
+     * cannot see (action plan 205, § 3.2). Must never throw: an unreadable stack is {@code 0}.
+     */
+    default int fluidContainerState(ItemStack stack) {
+        return 0;
+    }
+
     default String getEnvironmentName() {
         return isDevelopmentEnvironment() ? "development" : "production";
     }
